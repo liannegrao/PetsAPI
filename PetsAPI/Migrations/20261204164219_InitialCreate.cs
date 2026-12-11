@@ -12,6 +12,13 @@ namespace PetsAPI.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            if (migrationBuilder.ActiveProvider !=
+                "Pomelo.EntityFrameworkCore.MySql")
+            {
+                throw new InvalidOperationException(
+                    "A migration InitialCreate é só do MySQL com Pomelo.");
+            }
+
             migrationBuilder.AlterDatabase()
                 .Annotation("MySql:CharSet", "utf8mb4");
 
@@ -218,6 +225,13 @@ namespace PetsAPI.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            if (migrationBuilder.ActiveProvider !=
+                "Pomelo.EntityFrameworkCore.MySql")
+            {
+                throw new InvalidOperationException(
+                    "A migration InitialCreate é só do MySQL com Pomelo.");
+            }
+
             migrationBuilder.DropTable(
                 name: "Depoimentos");
 

@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.OpenApi;
-using MySqlConnector;
 using PetsAPI.Data;
 using PetsAPI.Models;
 using PetsAPI.Services;
@@ -50,7 +49,7 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 // =====================================
-// CONEXÃO COM O MYSQL
+// CONEXÃO: MYSQL LOCAL OU POSTGRES
 // =====================================
 
 var conexao = builder.Configuration
@@ -59,15 +58,39 @@ var conexao = builder.Configuration
 if (string.IsNullOrWhiteSpace(conexao))
 {
     throw new InvalidOperationException(
-        "ConnectionString não encontrada.");
+        "ConnectionString não encontrada. " +
+        "Defina ConnectionStrings__ConexaoBanco.");
 }
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseMySql(
-        conexao,
-        ServerVersion.AutoDetect(conexao)
-    )
-);
+var provedorBanco = builder.Configuration["Database:Provider"];
+
+if (string.IsNullOrWhiteSpace(provedorBanco))
+{
+    provedorBanco = builder.Environment.IsDevelopment()
+        ? "MySql"
+        : "Postgres";
+}
+
+if (ProvedorEhPostgres(provedorBanco))
+{
+    builder.Services.AddDbContext<PostgresDbContext>(options =>
+        options.UseNpgsql(GarantirSslPostgres(conexao)));
+
+    builder.Services.AddScoped<AppDbContext>(sp =>
+        sp.GetRequiredService<PostgresDbContext>());
+}
+else if (ProvedorEhMySql(provedorBanco))
+{
+    builder.Services.AddDbContext<AppDbContext>(options =>
+        options.UseMySql(
+            conexao,
+            ServerVersion.AutoDetect(conexao)));
+}
+else
+{
+    throw new InvalidOperationException(
+        "Database:Provider deve ser MySql ou Postgres.");
+}
 
 // =====================================
 // REPOSITORIES
@@ -437,27 +460,39 @@ static bool ImagensCloudinaryConfiguradas(
 }
 
 // =====================================
-// IDENTIFICAR CONFLITOS DO MYSQL
+// IDENTIFICAR CONFLITOS DO BANCO
 // =====================================
 
 static bool EhConflitoBanco(Exception ex)
 {
-    for (Exception? erro = ex;
-         erro != null;
-         erro = erro.InnerException)
-    {
-        if (erro is DbUpdateConcurrencyException)
-        {
-            return true;
-        }
+    return ErrosBanco.EhConflitoConcorrencia(ex);
+}
 
-        if (erro is MySqlException mysql &&
-            (mysql.Number == 1213 ||
-             mysql.Number == 1205))
-        {
-            return true;
-        }
+static bool ProvedorEhPostgres(string provedor)
+{
+    return provedor.Equals("Postgres", StringComparison.OrdinalIgnoreCase) ||
+        provedor.Equals("PostgreSQL", StringComparison.OrdinalIgnoreCase) ||
+        provedor.Equals("Npgsql", StringComparison.OrdinalIgnoreCase);
+}
+
+static bool ProvedorEhMySql(string provedor)
+{
+    return provedor.Equals("MySql", StringComparison.OrdinalIgnoreCase) ||
+        provedor.Equals("MySQL", StringComparison.OrdinalIgnoreCase);
+}
+
+static string GarantirSslPostgres(string conexao)
+{
+    if (conexao.Contains(
+            "SSL Mode",
+            StringComparison.OrdinalIgnoreCase) ||
+        conexao.Contains(
+            "Ssl Mode",
+            StringComparison.OrdinalIgnoreCase))
+    {
+        return conexao;
     }
 
-    return false;
+    return conexao.Trim().TrimEnd(';') +
+        ";SSL Mode=Require;Trust Server Certificate=true";
 }

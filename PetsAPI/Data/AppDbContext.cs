@@ -12,6 +12,11 @@ namespace PetsAPI.Data
         {
         }
 
+        protected AppDbContext(DbContextOptions options)
+            : base(options)
+        {
+        }
+
         // =====================================
         // TABELAS DO SISTEMA
         // =====================================

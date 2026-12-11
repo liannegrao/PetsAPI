@@ -6,6 +6,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using PetsAPI.Data;
 using PetsAPI.DTOs;
 using PetsAPI.Models;
 using PetsAPI.Repositories;
@@ -106,9 +107,7 @@ namespace PetsAPI.Services
                 await _repository.AdicionarAsync(usuario);
             }
             catch (DbUpdateException ex) when (
-                ex.InnerException is
-                MySqlConnector.MySqlException
-                { Number: 1062 })
+                ErrosBanco.EhDuplicidade(ex))
             {
                 return new LoginRespostaDTO
                 {

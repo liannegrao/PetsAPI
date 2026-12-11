@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using PetsAPI.Data;
 using PetsAPI.DTOs;
 using PetsAPI.Models;
 using PetsAPI.Repositories;
@@ -147,9 +148,7 @@ namespace PetsAPI.Controllers
                 await _repository.AtualizarAsync(usuario);
             }
             catch (DbUpdateException ex) when (
-                ex.InnerException is
-                MySqlConnector.MySqlException
-                { Number: 1062 })
+                ErrosBanco.EhDuplicidade(ex))
             {
                 return Conflict(new
                 {

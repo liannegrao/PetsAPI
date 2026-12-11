@@ -25,6 +25,7 @@ O ASP.NET Core lê a configuração com `__` no lugar de `:`.
 
 | Nome | Chave no código | Obrigatória em produção |
 | --- | --- | --- |
+| `Database__Provider` | `Database:Provider` | Sim. `Postgres` no Render. `MySql` no computador |
 | `ConnectionStrings__ConexaoBanco` | `ConnectionStrings:ConexaoBanco` | Sim |
 | `Jwt__Chave` | `Jwt:Chave` | Sim. Base64 com pelo menos 32 bytes |
 | `Jwt__Issuer` | `Jwt:Issuer` | Não. Padrão `PetsAPI` |
@@ -45,13 +46,15 @@ O ASP.NET Core lê a configuração com `__` no lugar de `:`.
 
 O arquivo `.env.example` lista esses nomes e não tem valores. Não commite um `.env` preenchido.
 
-Formato da connection string, sem valores reais:
+No computador, `Database__Provider` fica `MySql` e a connection string do user-secrets continua em `127.0.0.1`, porta `3309`, banco `pets_db`.
+
+No Render, `Database__Provider` é `Postgres`. A connection string é a do Supabase, no formato do Npgsql, com Session Pooler na porta `5432` e SSL. Sem valores reais:
 
 ```text
-Server=HOST;Port=3306;Database=pets_db;User ID=USUARIO;Password=SENHA;SslMode=Required;
+Host=HOST;Port=5432;Database=postgres;Username=postgres.PROJECT_REF;Password=SENHA;SSL Mode=Require;Trust Server Certificate=true;Maximum Pool Size=10
 ```
 
-Use `SslMode=Required` quando o MySQL externo exigir TLS. No computador, o user-secrets continua apontando para `127.0.0.1` na porta `3309`.
+O usuário do Session Pooler é `postgres.` seguido da referência do projeto. Não use a chave anon do Supabase nesta variável.
 
 ## Docker
 
@@ -86,40 +89,22 @@ Crie as variáveis da tabela acima no painel. O Render já define `PORT`. Defina
 
 O arquivo `render.yaml` descreve o mesmo serviço para um Blueprint. Os segredos estão com `sync: false` para serem colados no painel, não no arquivo.
 
-## MySQL externo
+## PostgreSQL no Supabase
 
-Crie você mesmo um MySQL 8 gratuito, com acesso remoto. Uma opção sem custo é o plano Always Free do Oracle Cloud (MySQL HeatWave). Qualquer outro MySQL 8 com conexão remota e TLS serve. Este projeto não criou conta e não contratou banco pago.
+O MySQL local em `127.0.0.1:3309`, banco `pets_db`, permanece. Não rode `DROP DATABASE`, `EnsureDeleted` nem `dotnet ef database drop`. Não aplique a migration MySQL `Migrations/20261204164219_InitialCreate` no Supabase.
 
-O banco local `pets_db` em `127.0.0.1:3309` permanece. Não rode `DROP DATABASE` nele e não use `dotnet ef database drop`.
+A migration do PostgreSQL fica em `Migrations/Postgres` e o script para colar no Supabase é `supabase/criar-tabelas.sql`.
 
-As tabelas, os relacionamentos e a migration `InitialCreate` continuam os mesmos.
+1. No painel do Supabase, abra SQL Editor.
+2. Cole o conteúdo de `supabase/criar-tabelas.sql` e execute. O script cria `Usuarios`, `Pets`, `SolicitacoesAdocao` e `Depoimentos`, com chave primária, e-mail único, chaves estrangeiras `ON DELETE RESTRICT`, índices e datas `timestamp with time zone` em UTC. No final, liga Row Level Security e revoga o acesso de `anon` e `authenticated`. A API entra pelo Session Pooler como dono do banco e não usa a API pública do Supabase.
+3. No Render, no serviço da API, confira:
 
-1. Exporte o banco local (o cliente pede a senha; não grave a senha no comando que for parar no Git):
+| Variável | Valor |
+| --- | --- |
+| `Database__Provider` | `Postgres` |
+| `ConnectionStrings__ConexaoBanco` | a connection string Npgsql do Session Pooler, porta `5432` |
 
-```powershell
-mysqldump -h 127.0.0.1 -P 3309 -u USUARIO -p --single-transaction --routines --triggers pets_db > pets_db.sql
-```
-
-2. No servidor externo, crie um banco vazio chamado `pets_db` se o provedor ainda não tiver criado. Importe:
-
-```powershell
-mysql -h HOST -P PORTA -u USUARIO -p --ssl-mode=REQUIRED pets_db < pets_db.sql
-```
-
-3. Migrations:
-
-- Se o dump levou as tabelas e a tabela `__EFMigrationsHistory`, o schema já está em dia. Não rode a migration de novo.
-- Se o banco externo estiver vazio, ou se no futuro faltar uma migration nova, aplique só o que estiver pendente:
-
-```powershell
-$env:ASPNETCORE_ENVIRONMENT = "Production"
-$env:ConnectionStrings__ConexaoBanco = "colar aqui, sem commitar"
-dotnet ef database update --project PetsAPI/PetsAPI.csproj
-```
-
-`database update` aplica migrations pendentes. Não apaga tabelas que já existem. Se a ferramenta `dotnet-ef` não estiver instalada: `dotnet tool install --global dotnet-ef --version 9.0.0`.
-
-Libere no firewall do MySQL o acesso a partir do Render. Sem isso a API sobe e falha ao abrir a conexão.
+O `render.yaml` já deixa `Database__Provider` como `Postgres`. A connection string continua em branco no repositório para você colar no painel. Depois de salvar, faça um novo deploy. A API não cria nem apaga tabelas ao iniciar.
 
 ## Fotos
 

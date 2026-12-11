@@ -10,6 +10,8 @@ services:
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
+      - key: Database__Provider
+        value: Postgres
       - key: ConnectionStrings__ConexaoBanco
         sync: false
       - key: Jwt__Chave
