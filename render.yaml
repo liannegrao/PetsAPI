@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: petsapi
+    runtime: docker
+    plan: free
+    branch: master
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__ConexaoBanco
+        sync: false
+      - key: Jwt__Chave
+        sync: false
+      - key: Jwt__Issuer
+        sync: false
+      - key: Jwt__Audience
+        sync: false
+      - key: Jwt__ExpiracaoMinutos
+        sync: false
+      - key: Mediador__EmailAutorizado
+        sync: false
+      - key: Mediador__CodigoConvite
+        sync: false
+      - key: Apis__DogApiKey
+        sync: false
+      - key: Apis__CatApiKey
+        sync: false
+      - key: Cors__Origins
+        sync: false
+      - key: Imagens__Provedor
+        sync: false
+      - key: Imagens__Cloudinary__CloudName
+        sync: false
+      - key: Imagens__Cloudinary__ApiKey
+        sync: false
+      - key: Imagens__Cloudinary__ApiSecret
+        sync: false

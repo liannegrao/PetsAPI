@@ -132,16 +132,30 @@ namespace PetsAPI.Services
                     "Você não pode editar este animal.");
             }
 
-            if (pet.Adotado)
+            var statusAtual = pet.Status;
+            var adotadoAtual = pet.Adotado;
+            var fotoAtual = pet.FotoUrl;
+            var antes = CapturarDados(pet);
+
+            PreencherDados(pet, dto);
+
+            var somenteFoto = MesmosDadosExcetoFoto(antes, pet);
+
+            if (adotadoAtual && !somenteFoto)
             {
+                RestaurarDados(
+                    pet, antes, statusAtual, true, fotoAtual);
+
                 throw new InvalidOperationException(
                     "Este animal já foi adotado.");
             }
 
-            PreencherDados(pet, dto);
-
-            // Enviar novamente para avaliação
-            pet.Status = "pendente";
+            // Qualquer outro dado volta para avaliação.
+            // Troca isolada da foto mantém status e adoção.
+            pet.Adotado = adotadoAtual;
+            pet.Status = somenteFoto
+                ? statusAtual
+                : "pendente";
 
             await _repository.AtualizarAsync(pet);
 
@@ -205,9 +219,144 @@ namespace PetsAPI.Services
             return await _repository.ExcluirAsync(id);
         }
 
+        private readonly record struct DadosEditaveis(
+            string Nome,
+            string Especie,
+            string Raca,
+            int? IdadeMeses,
+            string Porte,
+            string Energia,
+            string Personalidade,
+            string Descricao,
+            string? BeneficioEmocional,
+            string? CaracteristicasPositivas,
+            string? Historia,
+            string? CasaIdeal,
+            string? Saude,
+            string? Cuidados,
+            bool? Vacinado,
+            bool? Vermifugado,
+            bool? Castrado,
+            string? NecessidadesEspeciais,
+            string? Localizacao);
+
+        private static DadosEditaveis CapturarDados(Pet pet)
+        {
+            return new DadosEditaveis(
+                pet.Nome,
+                pet.Especie,
+                pet.Raca,
+                pet.IdadeMeses,
+                pet.Porte,
+                pet.Energia,
+                pet.Personalidade,
+                pet.Descricao,
+                pet.BeneficioEmocional,
+                pet.CaracteristicasPositivas,
+                pet.Historia,
+                pet.CasaIdeal,
+                pet.Saude,
+                pet.Cuidados,
+                pet.Vacinado,
+                pet.Vermifugado,
+                pet.Castrado,
+                pet.NecessidadesEspeciais,
+                pet.Localizacao);
+        }
+
+        private static void RestaurarDados(
+            Pet pet,
+            DadosEditaveis antes,
+            string status,
+            bool adotado,
+            string? fotoUrl)
+        {
+            pet.Nome = antes.Nome;
+            pet.Especie = antes.Especie;
+            pet.Raca = antes.Raca;
+            pet.IdadeMeses = antes.IdadeMeses;
+            pet.Porte = antes.Porte;
+            pet.Energia = antes.Energia;
+            pet.Personalidade = antes.Personalidade;
+            pet.Descricao = antes.Descricao;
+            pet.BeneficioEmocional = antes.BeneficioEmocional;
+            pet.CaracteristicasPositivas =
+                antes.CaracteristicasPositivas;
+            pet.Historia = antes.Historia;
+            pet.CasaIdeal = antes.CasaIdeal;
+            pet.Saude = antes.Saude;
+            pet.Cuidados = antes.Cuidados;
+            pet.Vacinado = antes.Vacinado;
+            pet.Vermifugado = antes.Vermifugado;
+            pet.Castrado = antes.Castrado;
+            pet.NecessidadesEspeciais =
+                antes.NecessidadesEspeciais;
+            pet.Localizacao = antes.Localizacao;
+            pet.FotoUrl = fotoUrl;
+            pet.Status = status;
+            pet.Adotado = adotado;
+        }
+
+        private static bool MesmosDadosExcetoFoto(
+            DadosEditaveis antes, Pet pet)
+        {
+            var depois = CapturarDados(pet);
+
+            return antes.Nome == depois.Nome &&
+                   antes.Especie == depois.Especie &&
+                   antes.Raca == depois.Raca &&
+                   antes.IdadeMeses == depois.IdadeMeses &&
+                   antes.Porte == depois.Porte &&
+                   antes.Energia == depois.Energia &&
+                   antes.Personalidade == depois.Personalidade &&
+                   antes.Descricao == depois.Descricao &&
+                   antes.BeneficioEmocional == depois.BeneficioEmocional &&
+                   antes.CaracteristicasPositivas ==
+                       depois.CaracteristicasPositivas &&
+                   antes.Historia == depois.Historia &&
+                   antes.CasaIdeal == depois.CasaIdeal &&
+                   antes.Saude == depois.Saude &&
+                   antes.Cuidados == depois.Cuidados &&
+                   antes.Vacinado == depois.Vacinado &&
+                   antes.Vermifugado == depois.Vermifugado &&
+                   antes.Castrado == depois.Castrado &&
+                   antes.NecessidadesEspeciais ==
+                       depois.NecessidadesEspeciais &&
+                   antes.Localizacao == depois.Localizacao;
+        }
+
         // =====================================
         // PREENCHER OS DADOS DO ANIMAL
         // =====================================
+
+        private static string? ValidarFotoUrl(string? url)
+        {
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                return url;
+            }
+
+            var valor = url.Trim();
+
+            try
+            {
+                valor = Uri.UnescapeDataString(valor);
+            }
+            catch (UriFormatException)
+            {
+                // Mantém o texto original se a URL estiver malformada.
+            }
+
+            if (valor.Contains(
+                "THUNDERPETS (4) (1).png",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Envie a foto do animal. O logotipo do site não pode ser gravado como foto.");
+            }
+
+            return url.Trim();
+        }
 
         private static void PreencherDados(
             Pet pet, CadastroPetDTO dto)
@@ -239,7 +388,7 @@ namespace PetsAPI.Services
             pet.Castrado = dto.Castrado;
             pet.NecessidadesEspeciais =
                 dto.NecessidadesEspeciais;
-            pet.FotoUrl = dto.FotoUrl;
+            pet.FotoUrl = ValidarFotoUrl(dto.FotoUrl);
             pet.Localizacao = dto.Localizacao;
         }
 

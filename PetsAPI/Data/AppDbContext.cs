@@ -35,6 +35,24 @@ namespace PetsAPI.Data
         {
             base.OnModelCreating(modelBuilder);
 
+
+            // =====================================
+            // PROTEÇÃO CONTRA CONFLITOS DE ADOÇÃO
+            // =====================================
+
+            modelBuilder.Entity<Pet>()
+                .Property(p => p.Status)
+                .IsConcurrencyToken();
+
+            modelBuilder.Entity<Pet>()
+                .Property(p => p.Adotado)
+                .IsConcurrencyToken();
+
+            modelBuilder.Entity<SolicitacaoAdocao>()
+                .Property(s => s.Status)
+                .IsConcurrencyToken();
+
+
             // =====================================
             // USUÁRIO - E-MAIL ÚNICO
             // =====================================

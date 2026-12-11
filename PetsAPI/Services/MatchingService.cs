@@ -77,6 +77,7 @@ namespace PetsAPI.Services
                 "alta" => "alto",
                 "ativo" => "alto",
                 "hiperativo" => "alto",
+                "ativo-aventurado" => "alto",
 
                 _ => "nao-informado"
             };

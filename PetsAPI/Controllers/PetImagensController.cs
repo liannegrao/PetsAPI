@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Text.RegularExpressions;
 using PetsAPI.Repositories;
+using PetsAPI.Services;
 
 namespace PetsAPI.Controllers
 {
@@ -11,21 +12,16 @@ namespace PetsAPI.Controllers
     public class PetImagensController : ControllerBase
     {
         private readonly IUsuarioRepository _usuarioRepository;
+        private readonly IArmazenamentoImagem _armazenamento;
 
         private const long LimiteFoto = 5 * 1024 * 1024;
 
-        private readonly string _pastaImagens;
-
         public PetImagensController(
-            IUsuarioRepository usuarioRepository)
+            IUsuarioRepository usuarioRepository,
+            IArmazenamentoImagem armazenamento)
         {
             _usuarioRepository = usuarioRepository;
-
-            _pastaImagens = Path.Combine(
-                Environment.GetFolderPath(
-                    Environment.SpecialFolder.LocalApplicationData),
-                "ThunderPets",
-                "Imagens");
+            _armazenamento = armazenamento;
         }
 
         // =====================================
@@ -97,23 +93,54 @@ namespace PetsAPI.Controllers
                 });
             }
 
-            // Criar a pasta automaticamente
-            Directory.CreateDirectory(_pastaImagens);
-
             // Gerar nome exclusivo para a foto
             var nomeArquivo =
                 Guid.NewGuid().ToString("N") + extensao;
 
-            var caminho = Path.Combine(
-                _pastaImagens, nomeArquivo);
+            var contentType = extensao switch
+            {
+                ".jpg" => "image/jpeg",
+                ".png" => "image/png",
+                ".webp" => "image/webp",
+                _ => "application/octet-stream"
+            };
 
-            await System.IO.File.WriteAllBytesAsync(
-                caminho, bytes, cancellationToken);
-
-            // Gerar o endereço da imagem
-            var url = Url.ActionLink(
+            var urlLocal = Url.ActionLink(
                 nameof(ObterImagem),
                 values: new { nome = nomeArquivo });
+
+            if (string.IsNullOrWhiteSpace(urlLocal))
+            {
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    new
+                    {
+                        mensagem =
+                            "Não foi possível gerar o endereço da imagem."
+                    });
+            }
+
+            string url;
+
+            try
+            {
+                url = await _armazenamento.SalvarAsync(
+                    bytes,
+                    nomeArquivo,
+                    contentType,
+                    urlLocal,
+                    cancellationToken);
+            }
+            catch (InvalidOperationException)
+            {
+                return StatusCode(
+                    StatusCodes.Status503ServiceUnavailable,
+                    new
+                    {
+                        mensagem =
+                            "Não foi possível armazenar a imagem."
+                    });
+            }
 
             return Ok(new
             {
@@ -139,10 +166,9 @@ namespace PetsAPI.Controllers
                 return NotFound();
             }
 
-            var caminho = Path.Combine(
-                _pastaImagens, nome);
+            var caminho = _armazenamento.CaminhoLocal(nome);
 
-            if (!System.IO.File.Exists(caminho))
+            if (caminho == null)
             {
                 return NotFound();
             }
