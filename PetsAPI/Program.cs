@@ -358,6 +358,13 @@ else
     app.UseForwardedHeaders(cabecalhos);
 }
 
+// ARQUIVOS ESTÁTICOS - PLANO B
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+// CONEXÃO COM ANGULAR
+
 app.UseCors("Angular");
 
 // =====================================

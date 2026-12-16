@@ -80,7 +80,7 @@ namespace PetsAPI.Models
         // =====================================
 
         // pendente, aprovado, disponivel,
-        // rejeitado ou adotado
+        // indisponivel, rejeitado ou adotado
         [MaxLength(30)]
         public string Status { get; set; } = "pendente";
 

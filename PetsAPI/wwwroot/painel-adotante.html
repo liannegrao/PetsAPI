@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Adotante | ThunderPets</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="tema-adotante">
+
+<header class="topo">
+    <a class="logo" href="/">
+        <span class="logo-pata" aria-hidden="true">🐾</span>
+        <span class="logo-nome"><span class="logo-thunder">Thunder</span><span class="logo-pets">Pets</span></span>
+    </a>
+    <nav class="menu" aria-label="Seções do painel">
+        <a href="#secao-pets">Pets</a>
+        <a href="#secao-matching">Compatíveis</a>
+        <a href="#secao-solicitacoes">Solicitações</a>
+        <a href="#secao-catalogo">Catálogo</a>
+        <a href="#secao-depoimento">Depoimento</a>
+    </nav>
+    <div class="sessao">
+        <span class="ola">Olá, <strong data-usuario></strong></span>
+        <button type="button" class="btn-sair" data-sair>Sair</button>
+    </div>
+</header>
+
+<main>
+    <div id="mensagem" class="mensagem" role="status"></div>
+
+    <section class="intro">
+        <div>
+            <p class="kicker">Área do adotante</p>
+            <h1>Painel do adotante</h1>
+            <p class="intro-texto">Encontre seu novo companheiro.</p>
+        </div>
+        <img class="intro-foto" src="/img/cao.jpg" alt="Cão claro sentado em um pátio, com uma flor na boca">
+    </section>
+
+    <section class="painel" id="secao-pets">
+        <div class="painel-titulo">
+            <span class="icone-secao" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M8.1 8.8a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2Zm4.2-1.5a1.45 1.45 0 1 0 0-2.9 1.45 1.45 0 0 0 0 2.9ZM6 11.6a1.45 1.45 0 1 0 0-2.9 1.45 1.45 0 0 0 0 2.9Zm8.7-.15a1.55 1.55 0 1 0 0-3.1 1.55 1.55 0 0 0 0 3.1ZM12 20c-2.5 0-4.4-1.5-4.4-3.5 0-2.2 2-3.4 4.4-3.4s4.4 1.2 4.4 3.4C16.4 18.5 14.5 20 12 20Z" fill="currentColor"/></svg>
+            </span>
+            <h2>Pets disponíveis para adoção</h2>
+        </div>
+        <div id="pets" class="grid"></div>
+    </section>
+
+    <section class="painel" id="secao-matching">
+        <div class="painel-titulo">
+            <span class="icone-secao" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 4.6-7 9-7 9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            </span>
+            <h2>Encontre pets compatíveis</h2>
+        </div>
+
+        <form id="matchingForm" class="barra-filtro">
+            <div class="campo">
+                <label for="energia">Nível de energia desejado</label>
+                <select id="energia" name="energia">
+                    <option value="baixo">Calmo e tranquilo</option>
+                    <option value="medio">Moderado</option>
+                    <option value="alto">Ativo e aventureiro</option>
+                </select>
+            </div>
+            <button class="btn-laranja" type="submit">Encontrar pets</button>
+        </form>
+
+        <div id="matching" class="grid"></div>
+    </section>
+
+    <section class="painel" id="secao-solicitacoes">
+        <div class="painel-titulo">
+            <span class="icone-secao" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 4.5h6v2H9zM8 11h8M8 15h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <h2>Minhas solicitações</h2>
+        </div>
+        <div id="solicitacoes" class="grid grade-compacta"></div>
+    </section>
+
+    <section class="painel" id="secao-catalogo">
+        <div class="painel-titulo">
+            <span class="icone-secao" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v16H7.5A2.5 2.5 0 0 0 5 21.5Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 5.5A2.5 2.5 0 0 1 7.5 8H19" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            </span>
+            <h2>Catálogo de cães e gatos</h2>
+        </div>
+
+        <div class="barra-filtro">
+            <div class="campo">
+                <label for="filtroCatalogo">Espécie</label>
+                <select id="filtroCatalogo">
+                    <option value="todos">Todos</option>
+                    <option value="cachorro">Cachorros</option>
+                    <option value="gato">Gatos</option>
+                </select>
+            </div>
+            <button id="recarregarCatalogo" type="button">Atualizar catálogo</button>
+        </div>
+
+        <div id="catalogo" class="grid"></div>
+    </section>
+
+    <section class="painel" id="secao-depoimento">
+        <div class="painel-titulo">
+            <span class="icone-secao" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M6 16.5 4 20l4.2-1.2A8 8 0 1 0 6 16.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            </span>
+            <h2>Enviar depoimento</h2>
+        </div>
+
+        <form id="depoimentoForm" class="form-estreito">
+            <label for="comentario">Seu depoimento</label>
+            <textarea id="comentario" name="comentario" required></textarea>
+
+            <label for="avaliacao">Avaliação</label>
+            <select id="avaliacao" name="avaliacao">
+                <option value="5">5 - Excelente</option>
+                <option value="4">4 - Muito bom</option>
+                <option value="3">3 - Bom</option>
+                <option value="2">2 - Regular</option>
+                <option value="1">1 - Ruim</option>
+            </select>
+
+            <div class="form-acoes">
+                <button type="submit">Enviar para avaliação</button>
+            </div>
+        </form>
+    </section>
+</main>
+
+<footer>
+    <div class="rodape">
+        <div>
+            <a class="logo" href="/">
+                <span class="logo-pata" aria-hidden="true">🐾</span>
+                <span class="logo-nome"><span class="logo-thunder">Thunder</span><span class="logo-pets">Pets</span></span>
+            </a>
+            <p>Conectando pessoas e animais.</p>
+        </div>
+        <p class="rodape-ano">ThunderPets © 2026</p>
+    </div>
+</footer>
+
+<script src="/js/api.js?v=catalogo-unico"></script>
+<script src="/js/adotante.js?v=catalogo-unico"></script>
+
+</body>
+</html>

@@ -1,5 +1,6 @@
 ﻿using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using PetsAPI.Data;
 using PetsAPI.DTOs;
 using PetsAPI.Models;
@@ -119,6 +120,8 @@ namespace PetsAPI.Services
                     "Adotante não autorizado.");
             }
 
+            await BloquearAnimalAsync(dto.PetId);
+
             var pet = await _context.Pets
                 .FindAsync(dto.PetId);
 
@@ -128,9 +131,9 @@ namespace PetsAPI.Services
                     "Animal não encontrado.");
             }
 
-            if (pet.Adotado ||
-                (pet.Status != "aprovado" &&
-                 pet.Status != "disponivel"))
+            await _context.Entry(pet).ReloadAsync();
+
+            if (pet.Adotado || pet.Status != "disponivel")
             {
                 throw new InvalidOperationException(
                     "Animal indisponível para adoção.");
@@ -198,6 +201,17 @@ namespace PetsAPI.Services
                     "Solicitação não encontrada.");
             }
 
+            await BloquearAnimalAsync(solicitacao.PetId);
+            await _context.Entry(solicitacao).ReloadAsync();
+
+            if (solicitacao.Pet == null)
+            {
+                throw new KeyNotFoundException(
+                    "Animal não encontrado.");
+            }
+
+            await _context.Entry(solicitacao.Pet).ReloadAsync();
+
             if (solicitacao.Status != "pendente")
             {
                 throw new InvalidOperationException(
@@ -214,8 +228,7 @@ namespace PetsAPI.Services
             if (dto.Status == "aprovada")
             {
                 if (solicitacao.Pet.Adotado ||
-                    (solicitacao.Pet.Status != "aprovado" &&
-                     solicitacao.Pet.Status != "disponivel"))
+                    solicitacao.Pet.Status != "disponivel")
                 {
                     throw new InvalidOperationException(
                         "Este animal não está disponível.");
@@ -256,6 +269,41 @@ namespace PetsAPI.Services
             await transacao.CommitAsync();
 
             return ConverterDTO(solicitacao, true);
+        }
+
+        // =====================================
+        // TRAVA O ANIMAL ATÉ O FIM DA TRANSAÇÃO
+        // =====================================
+
+        private async Task BloquearAnimalAsync(int petId)
+        {
+            var conexao = _context.Database.GetDbConnection();
+
+            if (conexao.State != ConnectionState.Open)
+            {
+                await conexao.OpenAsync();
+            }
+
+            await using var comando = conexao.CreateCommand();
+            comando.Transaction =
+                _context.Database.CurrentTransaction?
+                    .GetDbTransaction();
+            comando.CommandText =
+                "SELECT Id FROM Pets WHERE Id = @id FOR UPDATE";
+
+            var parametro = comando.CreateParameter();
+            parametro.ParameterName = "@id";
+            parametro.Value = petId;
+            comando.Parameters.Add(parametro);
+
+            await using var leitor =
+                await comando.ExecuteReaderAsync();
+
+            if (!await leitor.ReadAsync())
+            {
+                throw new KeyNotFoundException(
+                    "Animal não encontrado.");
+            }
         }
 
         // =====================================

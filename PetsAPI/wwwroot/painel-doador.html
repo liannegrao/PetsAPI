@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Doador | ThunderPets</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="tema-doador">
+
+<header class="topo">
+    <a class="logo" href="/">
+        <span class="logo-pata" aria-hidden="true">🐾</span>
+        <span class="logo-nome"><span class="logo-thunder">Thunder</span><span class="logo-pets">Pets</span></span>
+    </a>
+    <nav class="menu" aria-label="Seções do painel">
+        <a href="#secao-cadastro">Cadastrar</a>
+        <a href="#secao-meus">Meus animais</a>
+        <a href="#secao-solicitacoes">Solicitações</a>
+    </nav>
+    <div class="sessao">
+        <span class="ola">Olá, <strong data-usuario></strong></span>
+        <button type="button" class="btn-sair" data-sair>Sair</button>
+    </div>
+</header>
+
+<main>
+    <div id="mensagem" class="mensagem" role="status"></div>
+
+    <section class="intro">
+        <div>
+            <p class="kicker">Área do doador</p>
+            <h1>Painel do doador</h1>
+            <p class="intro-texto">Cadastre animais e acompanhe as adoções.</p>
+        </div>
+        <img class="intro-foto" src="/img/gato.jpg" alt="Gato preto e branco apoiado em uma madeira">
+    </section>
+
+    <section class="painel" id="secao-cadastro">
+        <div class="painel-titulo">
+            <span class="icone-secao" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v8M8 12h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <h2 id="tituloFormulario">Cadastrar animal</h2>
+        </div>
+
+        <form id="petForm">
+            <div class="form-grid">
+                <div class="campo">
+                    <label for="nome">Nome</label>
+                    <input id="nome" name="nome" minlength="2" maxlength="120" required>
+                </div>
+                <div class="campo">
+                    <label for="especie">Espécie</label>
+                    <select id="especie" name="especie">
+                        <option value="cachorro">Cachorro</option>
+                        <option value="gato">Gato</option>
+                    </select>
+                </div>
+                <div class="campo">
+                    <label for="racaBusca">Raça</label>
+                    <div class="combo-raca">
+                        <div class="combo-raca-campo">
+                            <input id="racaBusca" type="text" role="combobox" placeholder="Selecione" required
+                                   autocomplete="off" autocapitalize="off" spellcheck="false"
+                                   aria-autocomplete="list" aria-expanded="false" aria-controls="racaLista"
+                                   aria-required="true">
+                            <span class="combo-raca-seta" aria-hidden="true"></span>
+                        </div>
+                        <ul id="racaLista" class="combo-raca-lista" role="listbox" hidden></ul>
+                    </div>
+                    <input id="raca" name="raca" type="hidden">
+                    <p id="avisoRacas" class="aviso-raca" hidden></p>
+                    <div id="campoOutraRaca" hidden>
+                        <label for="racaOutra">Nome da raça</label>
+                        <input id="racaOutra" maxlength="100" autocomplete="off" disabled>
+                    </div>
+                </div>
+                <div class="campo">
+                    <label for="idade">Idade em meses</label>
+                    <input id="idade" name="idade" type="number" min="0" max="600">
+                </div>
+                <div class="campo">
+                    <label for="porte">Porte</label>
+                    <select id="porte" name="porte" required>
+                        <option value="" selected>Selecione</option>
+                        <option value="pequeno">Pequeno</option>
+                        <option value="medio">Médio</option>
+                        <option value="grande">Grande</option>
+                    </select>
+                </div>
+                <div class="campo">
+                    <label for="energia">Energia</label>
+                    <select id="energia" name="energia" required>
+                        <option value="" selected>Selecione</option>
+                        <option value="baixo">Baixa</option>
+                        <option value="medio">Média</option>
+                        <option value="alto">Alta</option>
+                    </select>
+                </div>
+            </div>
+
+            <label for="personalidade">Personalidade</label>
+            <input id="personalidade" name="personalidade" required>
+
+            <label for="descricao">Descrição</label>
+            <textarea id="descricao" name="descricao" minlength="20" required></textarea>
+
+            <label for="localizacao">Localização</label>
+            <input id="localizacao" name="localizacao" maxlength="255" required>
+
+            <label class="upload">
+                <strong>Foto do animal</strong>
+                <span>JPG, PNG ou WEBP, até 5 MB</span>
+                <span class="upload-acao">
+                    <span class="upload-botao">Escolher foto</span>
+                    <span id="nomeFoto" class="upload-arquivo">Nenhum arquivo selecionado</span>
+                </span>
+                <input id="foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp">
+            </label>
+
+            <div class="form-acoes">
+                <button class="btn-laranja" type="submit">Salvar animal</button>
+                <button id="cancelarEdicao" type="button" class="btn-cinza" hidden>Cancelar edição</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="painel" id="secao-meus">
+        <div class="painel-titulo">
+            <span class="icone-secao" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M8.1 8.8a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2Zm4.2-1.5a1.45 1.45 0 1 0 0-2.9 1.45 1.45 0 0 0 0 2.9ZM6 11.6a1.45 1.45 0 1 0 0-2.9 1.45 1.45 0 0 0 0 2.9Zm8.7-.15a1.55 1.55 0 1 0 0-3.1 1.55 1.55 0 0 0 0 3.1ZM12 20c-2.5 0-4.4-1.5-4.4-3.5 0-2.2 2-3.4 4.4-3.4s4.4 1.2 4.4 3.4C16.4 18.5 14.5 20 12 20Z" fill="currentColor"/></svg>
+            </span>
+            <h2>Meus animais</h2>
+        </div>
+        <div id="meusPets" class="grid"></div>
+    </section>
+
+    <section class="painel" id="secao-solicitacoes">
+        <div class="painel-titulo">
+            <span class="icone-secao" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 4.5h6v2H9zM8 11h8M8 15h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <h2>Solicitações recebidas</h2>
+        </div>
+        <div id="solicitacoes" class="grid grade-compacta"></div>
+    </section>
+</main>
+
+<footer>
+    <div class="rodape">
+        <div>
+            <a class="logo" href="/">
+                <span class="logo-pata" aria-hidden="true">🐾</span>
+                <span class="logo-nome"><span class="logo-thunder">Thunder</span><span class="logo-pets">Pets</span></span>
+            </a>
+            <p>Conectando pessoas e animais.</p>
+        </div>
+        <p class="rodape-ano">ThunderPets © 2026</p>
+    </div>
+</footer>
+
+<script src="/js/api.js"></script>
+<script src="/js/doador.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mediador | ThunderPets</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="tema-mediador">
+
+<header class="topo">
+    <a class="logo" href="/">
+        <span class="logo-pata" aria-hidden="true">🐾</span>
+        <span class="logo-nome"><span class="logo-thunder">Thunder</span><span class="logo-pets">Pets</span></span>
+    </a>
+    <nav class="menu" aria-label="Seções do painel">
+        <a href="#secao-dashboard">Indicadores</a>
+        <a href="#secao-usuarios">Usuários</a>
+        <a href="#secao-pets">Animais</a>
+        <a href="#secao-catalogo">Catálogo</a>
+        <a href="#secao-solicitacoes">Solicitações</a>
+        <a href="#secao-depoimentos">Depoimentos</a>
+    </nav>
+    <div class="sessao">
+        <span class="ola">Olá, <strong data-usuario></strong></span>
+        <button type="button" class="btn-sair" data-sair>Sair</button>
+    </div>
+</header>
+
+<main>
+    <div id="mensagem" class="mensagem" role="status"></div>
+
+    <section class="intro">
+        <div>
+            <p class="kicker">Área do mediador</p>
+            <h1>Painel do mediador</h1>
+            <p class="intro-texto">Gerencie a plataforma ThunderPets.</p>
+            <div class="form-acoes">
+                <button id="atualizar" type="button">Atualizar todos os dados</button>
+            </div>
+        </div>
+        <div class="intro-destaque">
+            <strong>Gestão com cuidado</strong>
+            <span>Aprove animais, solicitações e depoimentos no mesmo ritmo visual do ThunderPets.</span>
+        </div>
+    </section>
+
+    <section class="painel" id="secao-dashboard">
+        <div class="painel-titulo">
+            <span class="icone-secao" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 19V5M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9 15v-4M13 15V8M17 15v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <h2>Indicadores</h2>
+        </div>
+        <div id="estatisticas" class="grid grade-indicadores"></div>
+    </section>
+
+    <section class="painel" id="secao-usuarios">
+        <div class="painel-titulo">
+            <span class="icone-secao" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 18.5a4.5 4.5 0 0 1 9 0M16 10.2a2.4 2.4 0 1 0 0-4.8M16.2 14.2a4.2 4.2 0 0 1 3.3 4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <h2>Gerenciamento de usuários</h2>
+        </div>
+        <div id="usuarios" class="grid grade-compacta"></div>
+    </section>
+
+    <section class="painel" id="secao-pets">
+        <div class="painel-titulo">
+            <span class="icone-secao" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M8.1 8.8a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2Zm4.2-1.5a1.45 1.45 0 1 0 0-2.9 1.45 1.45 0 0 0 0 2.9ZM6 11.6a1.45 1.45 0 1 0 0-2.9 1.45 1.45 0 0 0 0 2.9Zm8.7-.15a1.55 1.55 0 1 0 0-3.1 1.55 1.55 0 0 0 0 3.1ZM12 20c-2.5 0-4.4-1.5-4.4-3.5 0-2.2 2-3.4 4.4-3.4s4.4 1.2 4.4 3.4C16.4 18.5 14.5 20 12 20Z" fill="currentColor"/></svg>
+            </span>
+            <h2>Gerenciamento de animais</h2>
+        </div>
+        <div class="barra-filtro">
+            <div class="campo">
+                <label for="filtroPets">Status</label>
+                <select id="filtroPets">
+                    <option value="todos">Todos</option>
+                    <option value="pendente">Pendentes</option>
+                    <option value="aprovado">Aprovados</option>
+                    <option value="disponivel">Disponíveis</option>
+                    <option value="indisponivel">Indisponíveis</option>
+                    <option value="rejeitado">Rejeitados</option>
+                    <option value="adotado">Adotados</option>
+                </select>
+            </div>
+        </div>
+        <div id="pets" class="grid grade-compacta"></div>
+    </section>
+
+    <section class="painel" id="secao-catalogo">
+        <div class="painel-titulo">
+            <span class="icone-secao" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v16H7.5A2.5 2.5 0 0 0 5 21.5Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 5.5A2.5 2.5 0 0 1 7.5 8H19" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            </span>
+            <h2>Catálogo de raças</h2>
+        </div>
+        <div class="barra-filtro">
+            <div class="campo">
+                <label for="filtroCatalogoMediador">Espécie</label>
+                <select id="filtroCatalogoMediador">
+                    <option value="todos">Todos</option>
+                    <option value="cachorro">Cachorros</option>
+                    <option value="gato">Gatos</option>
+                </select>
+            </div>
+            <button id="recarregarCatalogoMediador" type="button">Atualizar catálogo</button>
+        </div>
+        <div id="catalogoMediador" class="grid"></div>
+    </section>
+
+    <section class="painel" id="secao-solicitacoes">
+        <div class="painel-titulo">
+            <span class="icone-secao" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 4.5h6v2H9zM8 11h8M8 15h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <h2>Solicitações de adoção pendentes</h2>
+        </div>
+        <div id="solicitacoes" class="grid grade-compacta"></div>
+    </section>
+
+    <section class="painel" id="secao-depoimentos">
+        <div class="painel-titulo">
+            <span class="icone-secao" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M6 16.5 4 20l4.2-1.2A8 8 0 1 0 6 16.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            </span>
+            <h2>Depoimentos</h2>
+        </div>
+        <div id="depoimentos" class="grid grade-compacta"></div>
+    </section>
+</main>
+
+<footer>
+    <div class="rodape">
+        <div>
+            <a class="logo" href="/">
+                <span class="logo-pata" aria-hidden="true">🐾</span>
+                <span class="logo-nome"><span class="logo-thunder">Thunder</span><span class="logo-pets">Pets</span></span>
+            </a>
+            <p>Conectando pessoas e animais.</p>
+        </div>
+        <p class="rodape-ano">ThunderPets © 2026</p>
+    </div>
+</footer>
+
+<script src="/js/api.js?v=catalogo-unico"></script>
+<script src="/js/mediador.js?v=catalogo-unico"></script>
+
+</body>
+</html>

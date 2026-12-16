@@ -18,13 +18,18 @@ namespace PetsAPI.Services
             int doadorId);
 
         Task<PetDTO> CadastrarAsync(
-            CadastroPetDTO dto, int doadorId);
+            CadastroPetDTO dto,
+            int doadorId,
+            bool publicar = false);
 
         Task<PetDTO> AtualizarAsync(
             int id, CadastroPetDTO dto, int doadorId);
 
         Task<PetDTO> AvaliarAsync(
             int id, AvaliacaoPetDTO dto);
+
+        Task<PetDTO> AlterarDisponibilidadeAsync(
+            int id, string status);
 
         Task<bool> ExcluirAsync(
             int id, int usuarioId, bool isMediador);

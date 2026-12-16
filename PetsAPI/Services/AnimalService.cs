@@ -1,4 +1,5 @@
 ﻿
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using PetsAPI.DTOs;
@@ -44,6 +45,265 @@ namespace PetsAPI.Services
                 "https://api.thecatapi.com/v1/images/search",
                 "Apis:CatApiKey",
                 quantidade);
+        }
+
+        // =====================================
+        // CATÁLOGO ESTÁVEL
+        // Uma busca de cães e outra de gatos,
+        // guardadas na memória e devolvidas
+        // na mesma ordem até o prazo expirar.
+        // =====================================
+
+        public async Task<List<AnimalDTO>> ObterCatalogoAsync(
+            int quantidade = 15)
+        {
+            quantidade = Math.Clamp(quantidade, 1, 25);
+
+            var emCache = CopiarCache(quantidade);
+
+            if (emCache != null)
+            {
+                return emCache;
+            }
+
+            await _travaCatalogo.WaitAsync();
+
+            try
+            {
+                emCache = CopiarCache(quantidade);
+
+                if (emCache != null)
+                {
+                    return emCache;
+                }
+
+                try
+                {
+                    var cachorros =
+                        await BuscarCachorrosAsync(quantidade);
+                    var gatos =
+                        await BuscarGatosAsync(quantidade);
+                    var itens = MontarListaEstavel(
+                        cachorros, gatos);
+
+                    if (itens.Count == 0)
+                    {
+                        throw new HttpRequestException(
+                            "O catálogo externo não retornou animais.");
+                    }
+
+                    _catalogoEmCache = new CacheCatalogo
+                    {
+                        ExpiraEm = DateTime.UtcNow.AddHours(12),
+                        Quantidade = quantidade,
+                        Itens = itens
+                    };
+
+                    return CopiarAnimais(itens);
+                }
+                catch (HttpRequestException)
+                    when (TemCacheDaQuantidade(quantidade))
+                {
+                    return CopiarAnimais(_catalogoEmCache!.Itens);
+                }
+            }
+            finally
+            {
+                _travaCatalogo.Release();
+            }
+        }
+
+        private static readonly SemaphoreSlim _travaCatalogo = new(1, 1);
+
+        private static CacheCatalogo? _catalogoEmCache;
+
+        private sealed class CacheCatalogo
+        {
+            public DateTime ExpiraEm { get; init; }
+
+            public int Quantidade { get; init; }
+
+            public List<AnimalDTO> Itens { get; init; } = new();
+        }
+
+        private static bool TemCacheDaQuantidade(int quantidade)
+        {
+            return _catalogoEmCache != null &&
+                   _catalogoEmCache.Quantidade == quantidade &&
+                   _catalogoEmCache.Itens.Count > 0;
+        }
+
+        private static List<AnimalDTO>? CopiarCache(int quantidade)
+        {
+            var cache = _catalogoEmCache;
+
+            if (cache == null ||
+                cache.Quantidade != quantidade ||
+                cache.ExpiraEm <= DateTime.UtcNow)
+            {
+                return null;
+            }
+
+            return CopiarAnimais(cache.Itens);
+        }
+
+        private static List<AnimalDTO> MontarListaEstavel(
+            List<AnimalDTO> cachorros,
+            List<AnimalDTO> gatos)
+        {
+            var itens = new List<AnimalDTO>();
+            var vistos = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var animal in cachorros.Concat(gatos))
+            {
+                var id = animal.IdExterno?.Trim() ?? "";
+
+                if (id.Length == 0 || id.Any(char.IsWhiteSpace))
+                {
+                    continue;
+                }
+
+                animal.IdExterno = id;
+
+                if (!vistos.Add(animal.Tipo + ":" + id))
+                {
+                    continue;
+                }
+
+                itens.Add(animal);
+            }
+
+            return itens;
+        }
+
+        private static List<AnimalDTO> CopiarAnimais(
+            List<AnimalDTO> itens)
+        {
+            return itens.Select(animal => new AnimalDTO
+            {
+                IdExterno = animal.IdExterno,
+                Tipo = animal.Tipo,
+                Raca = animal.Raca,
+                Imagem = animal.Imagem,
+                Origem = animal.Origem,
+                Temperamento = animal.Temperamento,
+                ExpectativaVida = animal.ExpectativaVida,
+                Peso = animal.Peso
+            }).ToList();
+        }
+
+        // =====================================
+        // LISTAR NOMES DE RAÇAS
+        // =====================================
+
+        public async Task<List<string>> ListarRacasAsync(string especie)
+        {
+            var gato = string.Equals(
+                especie, "gato", StringComparison.OrdinalIgnoreCase);
+            var tipo = gato ? "Gato" : "Cachorro";
+
+            if (TentarObterRacasEmCache(tipo, out var emCache))
+            {
+                return emCache;
+            }
+
+            var nomes = await BuscarNomesDeRacasAsync(tipo);
+
+            if (nomes.Count == 0)
+            {
+                throw new HttpRequestException(
+                    $"A API de {tipo} não retornou raças.");
+            }
+
+            GuardarRacasEmCache(tipo, nomes);
+            return nomes.ToList();
+        }
+
+        private async Task<List<string>> BuscarNomesDeRacasAsync(string tipo)
+        {
+            var gato = tipo.Equals("Gato", StringComparison.OrdinalIgnoreCase);
+            var configuracao = gato ? "Apis:CatApiKey" : "Apis:DogApiKey";
+            var url = gato
+                ? "https://api.thecatapi.com/v1/breeds"
+                : "https://api.thedogapi.com/v1/breeds";
+            var chave = _config[configuracao];
+
+            if (string.IsNullOrWhiteSpace(chave))
+            {
+                throw new HttpRequestException(
+                    $"Chave da API de {tipo} não configurada.");
+            }
+
+            using var requisicao = new HttpRequestMessage(HttpMethod.Get, url);
+            requisicao.Headers.Add("x-api-key", chave);
+
+            using var resposta = await _http.SendAsync(requisicao);
+            resposta.EnsureSuccessStatusCode();
+
+            var racas = await resposta.Content
+                .ReadFromJsonAsync<List<BreedResponse>>();
+            var comparador = StringComparer.Create(
+                new CultureInfo("pt-BR"), true);
+            var nomes = new SortedSet<string>(comparador);
+
+            if (racas == null)
+            {
+                return new List<string>();
+            }
+
+            foreach (var raca in racas)
+            {
+                var nome = raca.Name?.Trim();
+
+                if (!string.IsNullOrWhiteSpace(nome))
+                {
+                    nomes.Add(nome);
+                }
+            }
+
+            return nomes.ToList();
+        }
+
+        private static readonly Dictionary<string, CacheRacas> _racasEmCache =
+            new(StringComparer.OrdinalIgnoreCase);
+
+        private static readonly object _travaRacas = new();
+
+        private sealed class CacheRacas
+        {
+            public DateTime ExpiraEm { get; init; }
+
+            public List<string> Nomes { get; init; } = new();
+        }
+
+        private static bool TentarObterRacasEmCache(
+            string tipo, out List<string> nomes)
+        {
+            lock (_travaRacas)
+            {
+                if (_racasEmCache.TryGetValue(tipo, out var cache) &&
+                    cache.ExpiraEm > DateTime.UtcNow)
+                {
+                    nomes = cache.Nomes.ToList();
+                    return true;
+                }
+            }
+
+            nomes = new List<string>();
+            return false;
+        }
+
+        private static void GuardarRacasEmCache(
+            string tipo, List<string> nomes)
+        {
+            lock (_travaRacas)
+            {
+                _racasEmCache[tipo] = new CacheRacas
+                {
+                    ExpiraEm = DateTime.UtcNow.AddMinutes(30),
+                    Nomes = nomes.ToList()
+                };
+            }
         }
 
         // =====================================

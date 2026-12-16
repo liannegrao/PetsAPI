@@ -15,10 +15,16 @@ namespace PetsAPI.Repositories
 
         Task<List<Pet>> ObterPorDoadorAsync(int doadorId);
 
+        Task<Pet?> ObterPorCodigoCatalogoAsync(string codigo);
+
+        Task<List<Pet>> ObterVinculosCatalogoAsync();
+
         Task<Pet> AdicionarAsync(Pet pet);
 
         Task AtualizarAsync(Pet pet);
 
-        Task<bool> ExcluirAsync(int id);
+        Task<bool> ExcluirAsync(
+            int id,
+            bool removerSolicitacoes = false);
     }
 }

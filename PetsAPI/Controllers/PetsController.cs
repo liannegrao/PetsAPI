@@ -116,8 +116,7 @@ namespace PetsAPI.Controllers
 
             var disponivel =
                 !pet.Adotado &&
-                (pet.Status == "aprovado" ||
-                 pet.Status == "disponivel");
+                pet.Status == "disponivel";
 
             if (!disponivel &&
                 !User.IsInRole("mediador") &&
@@ -149,7 +148,7 @@ namespace PetsAPI.Controllers
         // CADASTRAR ANIMAL - DOADOR
         // =====================================
 
-        [Authorize(Roles = "doador")]
+        [Authorize(Roles = "doador,mediador")]
         [HttpPost]
         public async Task<IActionResult> Cadastrar(
             [FromBody] CadastroPetDTO dto)
@@ -157,11 +156,45 @@ namespace PetsAPI.Controllers
             if (!await UsuarioAutorizadoAsync())
                 return Forbid();
 
+            int doadorId = ObterUsuarioId();
+
+            if (User.IsInRole("mediador"))
+            {
+                doadorId = dto.ResponsavelId ?? 0;
+
+                var responsavel =
+                    await _usuarioRepository.ObterPorIdAsync(
+                        doadorId);
+
+                if (responsavel == null ||
+                    !responsavel.Ativo ||
+                    !string.Equals(
+                        responsavel.Perfil,
+                        "doador",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return BadRequest(new
+                    {
+                        mensagem = "Selecione um doador ativo."
+                    });
+                }
+            }
+            else
+            {
+                dto.CodigoCatalogo = null;
+                dto.Disponibilizar = null;
+            }
+
+            var publicar =
+                User.IsInRole("mediador") &&
+                dto.Disponibilizar == true &&
+                !string.IsNullOrWhiteSpace(dto.CodigoCatalogo);
+
             try
             {
                 var pet =
                     await _petService.CadastrarAsync(
-                        dto, ObterUsuarioId());
+                        dto, doadorId, publicar);
 
                 return CreatedAtAction(
                     nameof(ObterPorId),
@@ -237,6 +270,42 @@ namespace PetsAPI.Controllers
             {
                 var pet =
                     await _petService.AvaliarAsync(id, dto);
+
+                return Ok(pet);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new
+                {
+                    mensagem = ex.Message
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new
+                {
+                    mensagem = ex.Message
+                });
+            }
+        }
+
+        // =====================================
+        // DISPONIBILIDADE - MEDIADOR
+        // =====================================
+
+        [Authorize(Roles = "mediador")]
+        [HttpPatch("{id:int}/disponibilidade")]
+        public async Task<IActionResult> AlterarDisponibilidade(
+            int id, [FromBody] DisponibilidadePetDTO dto)
+        {
+            if (!await UsuarioAutorizadoAsync())
+                return Forbid();
+
+            try
+            {
+                var pet =
+                    await _petService.AlterarDisponibilidadeAsync(
+                        id, dto.Status);
 
                 return Ok(pet);
             }

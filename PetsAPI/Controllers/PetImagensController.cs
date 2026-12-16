@@ -28,7 +28,7 @@ namespace PetsAPI.Controllers
         // UPLOAD DA FOTO DO ANIMAL
         // =====================================
 
-        [Authorize(Roles = "doador")]
+        [Authorize(Roles = "doador,mediador")]
         [HttpPost("upload")]
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(6 * 1024 * 1024)]
@@ -49,7 +49,8 @@ namespace PetsAPI.Controllers
 
             if (usuario == null ||
                 !usuario.Ativo ||
-                usuario.Perfil != "doador")
+                (usuario.Perfil != "doador" &&
+                 usuario.Perfil != "mediador"))
             {
                 return Forbid();
             }

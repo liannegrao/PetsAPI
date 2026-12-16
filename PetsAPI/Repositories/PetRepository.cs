@@ -50,8 +50,7 @@ namespace PetsAPI.Repositories
                 .Include(p => p.Doador)
                 .Where(p =>
                     !p.Adotado &&
-                    (p.Status == "aprovado" ||
-                     p.Status == "disponivel"))
+                    p.Status == "disponivel")
                 .OrderByDescending(p => p.DataCadastro)
                 .ToListAsync();
         }
@@ -69,8 +68,7 @@ namespace PetsAPI.Repositories
                 .Where(p =>
                     p.Especie == especie &&
                     !p.Adotado &&
-                    (p.Status == "aprovado" ||
-                     p.Status == "disponivel"))
+                    p.Status == "disponivel")
                 .OrderByDescending(p => p.DataCadastro)
                 .ToListAsync();
         }
@@ -87,6 +85,31 @@ namespace PetsAPI.Repositories
                 .Include(p => p.Doador)
                 .Where(p => p.DoadorId == doadorId)
                 .OrderByDescending(p => p.DataCadastro)
+                .ToListAsync();
+        }
+
+        // =====================================
+        // RAÇA DO CATÁLOGO JÁ PUBLICADA
+        // =====================================
+
+        public async Task<Pet?> ObterPorCodigoCatalogoAsync(
+            string codigo)
+        {
+            return await _context.Pets
+                .Include(p => p.Doador)
+                .Where(p => p.Cuidados == codigo)
+                .OrderByDescending(p => p.Id)
+                .FirstOrDefaultAsync();
+        }
+
+        public async Task<List<Pet>> ObterVinculosCatalogoAsync()
+        {
+            return await _context.Pets
+                .AsNoTracking()
+                .Where(p =>
+                    p.Cuidados != null &&
+                    p.Cuidados.StartsWith("tp-catalogo:"))
+                .OrderByDescending(p => p.Id)
                 .ToListAsync();
         }
 
@@ -127,26 +150,41 @@ namespace PetsAPI.Repositories
         // EXCLUIR ANIMAL
         // =====================================
 
-        public async Task<bool> ExcluirAsync(int id)
+        public async Task<bool> ExcluirAsync(
+            int id,
+            bool removerSolicitacoes = false)
         {
             var pet = await _context.Pets.FindAsync(id);
 
             if (pet == null)
                 return false;
 
-            if (pet.Adotado)
+            if (pet.Adotado || pet.Status == "adotado")
                 return false;
 
-            var possuiSolicitacoes =
-                await _context.SolicitacoesAdocao
-                    .AnyAsync(s => s.PetId == id);
+            var solicitacoes = await _context.SolicitacoesAdocao
+                .Where(s => s.PetId == id)
+                .ToListAsync();
 
-            if (possuiSolicitacoes)
+            if (solicitacoes.Count > 0 && !removerSolicitacoes)
                 return false;
+
+            await using var transacao =
+                await _context.Database.BeginTransactionAsync();
+
+            if (solicitacoes.Count > 0)
+            {
+                _context.SolicitacoesAdocao.RemoveRange(
+                    solicitacoes);
+
+                await _context.SaveChangesAsync();
+            }
 
             _context.Pets.Remove(pet);
 
             await _context.SaveChangesAsync();
+
+            await transacao.CommitAsync();
 
             return true;
         }

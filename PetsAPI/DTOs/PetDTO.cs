@@ -61,6 +61,17 @@ namespace PetsAPI.DTOs
 
         [MaxLength(255)]
         public string? Localizacao { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? ResponsavelId { get; set; }
+
+        // Mediador publica a raça já como disponível. Doador ignora este campo.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? Disponibilizar { get; set; }
+
+        // Vínculo idExterno + tipo. Não é texto mostrado na adoção.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? CodigoCatalogo { get; set; }
     }
 
     // Dados retornados para o Angular
@@ -85,6 +96,17 @@ namespace PetsAPI.DTOs
     {
         [Required]
         [RegularExpression("^(aprovado|rejeitado)$")]
+        public string Status { get; set; }
+            = string.Empty;
+
+        public bool Disponibilizar { get; set; }
+    }
+
+    public class DisponibilidadePetDTO
+    {
+        [Required]
+        [RegularExpression("^(disponivel|indisponivel)$",
+            ErrorMessage = "Status inválido.")]
         public string Status { get; set; }
             = string.Empty;
     }

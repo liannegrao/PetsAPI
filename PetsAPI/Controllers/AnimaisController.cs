@@ -1,5 +1,8 @@
 ﻿
 using Microsoft.AspNetCore.Mvc;
+using PetsAPI.DTOs;
+using PetsAPI.Models;
+using PetsAPI.Repositories;
 using PetsAPI.Services;
 
 namespace PetsAPI.Controllers
@@ -9,10 +12,106 @@ namespace PetsAPI.Controllers
     public class AnimaisController : ControllerBase
     {
         private readonly AnimalService _service;
+        private readonly IPetRepository _pets;
 
-        public AnimaisController(AnimalService service)
+        public AnimaisController(
+            AnimalService service,
+            IPetRepository pets)
         {
             _service = service;
+            _pets = pets;
+        }
+
+        // =====================================
+        // GET - CATÁLOGO ÚNICO
+        // A mesma lista, na mesma ordem, para
+        // o mediador e para o adotante.
+        // =====================================
+
+        [HttpGet("catalogo")]
+        public async Task<IActionResult> GetCatalogo(
+            [FromQuery] int quantidade = 15)
+        {
+            try
+            {
+                var animais = await _service
+                    .ObterCatalogoAsync(quantidade);
+                var vinculos = await _pets
+                    .ObterVinculosCatalogoAsync();
+                var porCodigo = vinculos
+                    .Where(p => !string.IsNullOrWhiteSpace(p.Cuidados))
+                    .GroupBy(p => p.Cuidados!)
+                    .ToDictionary(
+                        grupo => grupo.Key,
+                        grupo => EscolherVinculo(grupo));
+
+                var catalogo = new List<CatalogoAnimalDTO>();
+
+                foreach (var animal in animais)
+                {
+                    var codigo = PetService.MontarCodigoCatalogo(
+                        animal.Tipo,
+                        animal.IdExterno);
+
+                    if (codigo == null)
+                    {
+                        continue;
+                    }
+
+                    var item = new CatalogoAnimalDTO
+                    {
+                        IdExterno = animal.IdExterno,
+                        CodigoCatalogo = codigo,
+                        Tipo = animal.Tipo,
+                        Raca = animal.Raca,
+                        Imagem = animal.Imagem,
+                        Origem = animal.Origem,
+                        Temperamento = animal.Temperamento,
+                        ExpectativaVida = animal.ExpectativaVida,
+                        Peso = animal.Peso,
+                        Status = "indisponivel",
+                        Adotado = false
+                    };
+
+                    if (porCodigo.TryGetValue(codigo, out var pet))
+                    {
+                        var adotado = pet.Adotado ||
+                                      pet.Status == "adotado";
+
+                        item.PetId = pet.Id;
+                        item.Adotado = adotado;
+                        item.Status = !adotado &&
+                                      pet.Status == "disponivel"
+                            ? "disponivel"
+                            : "indisponivel";
+                    }
+
+                    catalogo.Add(item);
+                }
+
+                return Ok(catalogo);
+            }
+            catch (HttpRequestException)
+            {
+                return StatusCode(502, new
+                {
+                    mensagem = "Falha ao buscar o catálogo."
+                });
+            }
+        }
+
+        private static Pet EscolherVinculo(IEnumerable<Pet> pets)
+        {
+            var lista = pets.ToList();
+
+            return lista.FirstOrDefault(p =>
+                    !p.Adotado &&
+                    p.Status != "adotado" &&
+                    p.Status == "disponivel")
+                ?? lista.FirstOrDefault(p =>
+                    !p.Adotado &&
+                    p.Status != "adotado")
+                ?? lista[0];
         }
 
         // =====================================
@@ -59,6 +158,38 @@ namespace PetsAPI.Controllers
                 return StatusCode(502, new
                 {
                     mensagem = "Falha ao buscar gatos."
+                });
+            }
+        }
+
+        // =====================================
+        // GET - NOMES DE RAÇAS
+        // =====================================
+
+        [HttpGet("racas")]
+        public async Task<IActionResult> GetRacas(
+            [FromQuery] string? especie)
+        {
+            var normalizada = especie?.Trim().ToLowerInvariant();
+
+            if (normalizada is not ("cachorro" or "gato"))
+            {
+                return BadRequest(new
+                {
+                    mensagem = "Informe a espécie: cachorro ou gato."
+                });
+            }
+
+            try
+            {
+                var racas = await _service.ListarRacasAsync(normalizada);
+                return Ok(racas);
+            }
+            catch (HttpRequestException)
+            {
+                return StatusCode(502, new
+                {
+                    mensagem = "Falha ao buscar raças."
                 });
             }
         }

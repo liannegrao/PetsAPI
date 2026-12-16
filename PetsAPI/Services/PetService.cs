@@ -1,4 +1,5 @@
 ﻿
+using System.Collections.Concurrent;
 using PetsAPI.DTOs;
 using PetsAPI.Models;
 using PetsAPI.Repositories;
@@ -7,6 +8,11 @@ namespace PetsAPI.Services
 {
     public class PetService : IPetService
     {
+        private const string PrefixoCatalogo = "tp-catalogo:";
+
+        private static readonly ConcurrentDictionary<string, SemaphoreSlim>
+            TravasCatalogo = new();
+
         private readonly IPetRepository _repository;
         private readonly IUsuarioRepository _usuarioRepository;
 
@@ -82,8 +88,62 @@ namespace PetsAPI.Services
         // =====================================
 
         public async Task<PetDTO> CadastrarAsync(
-            CadastroPetDTO dto, int doadorId)
+            CadastroPetDTO dto, int doadorId, bool publicar = false)
         {
+            var codigo = CodigoCatalogo(dto.CodigoCatalogo);
+
+            if (!string.IsNullOrWhiteSpace(dto.CodigoCatalogo) &&
+                codigo == null)
+            {
+                throw new InvalidOperationException(
+                    "Identificador da raça inválido.");
+            }
+
+            if (codigo == null)
+            {
+                return await CadastrarPetAsync(
+                    dto, doadorId, false, null);
+            }
+
+            return await ComTravaCatalogoAsync(
+                codigo,
+                () => CadastrarPetAsync(
+                    dto, doadorId, publicar, codigo));
+        }
+
+        private async Task<PetDTO> CadastrarPetAsync(
+            CadastroPetDTO dto,
+            int doadorId,
+            bool publicar,
+            string? codigo)
+        {
+            if (codigo != null)
+            {
+                var existente =
+                    await _repository.ObterPorCodigoCatalogoAsync(
+                        codigo);
+
+                if (existente != null)
+                {
+                    if (existente.Adotado ||
+                        existente.Status == "adotado")
+                    {
+                        throw new InvalidOperationException(
+                            "Um animal adotado não pode voltar a ficar disponível.");
+                    }
+
+                    if (publicar && existente.Status != "disponivel")
+                    {
+                        existente.Status = "disponivel";
+                        existente.Adotado = false;
+
+                        await _repository.AtualizarAsync(existente);
+                    }
+
+                    return ConverterDTO(existente);
+                }
+            }
+
             var doador =
                 await _usuarioRepository.ObterPorIdAsync(
                     doadorId);
@@ -99,12 +159,15 @@ namespace PetsAPI.Services
             var pet = new Pet
             {
                 DoadorId = doadorId,
-                Status = "pendente",
+                Status = publicar ? "disponivel" : "pendente",
                 Adotado = false,
                 DataCadastro = DateTime.UtcNow
             };
 
             PreencherDados(pet, dto);
+
+            if (codigo != null)
+                pet.Cuidados = codigo;
 
             await _repository.AdicionarAsync(pet);
 
@@ -132,12 +195,15 @@ namespace PetsAPI.Services
                     "Você não pode editar este animal.");
             }
 
+            var codigoAntes = CodigoCatalogo(pet.Cuidados);
             var statusAtual = pet.Status;
             var adotadoAtual = pet.Adotado;
             var fotoAtual = pet.FotoUrl;
             var antes = CapturarDados(pet);
 
             PreencherDados(pet, dto);
+            AplicarVinculoCatalogo(
+                pet, codigoAntes, dto.CodigoCatalogo);
 
             var somenteFoto = MesmosDadosExcetoFoto(antes, pet);
 
@@ -191,7 +257,57 @@ namespace PetsAPI.Services
                     "Status inválido.");
             }
 
-            pet.Status = dto.Status;
+            if (dto.Disponibilizar && dto.Status != "aprovado")
+            {
+                throw new InvalidOperationException(
+                    "Só um animal aprovado pode ser disponibilizado.");
+            }
+
+            pet.Status = dto.Disponibilizar
+                ? "disponivel"
+                : dto.Status;
+
+            await _repository.AtualizarAsync(pet);
+
+            return ConverterDTO(pet);
+        }
+
+        // =====================================
+        // DISPONIBILIDADE - MEDIADOR
+        // =====================================
+
+        public async Task<PetDTO> AlterarDisponibilidadeAsync(
+            int id, string status)
+        {
+            var pet = await _repository.ObterPorIdAsync(id);
+
+            if (pet == null)
+            {
+                throw new KeyNotFoundException(
+                    "Animal não encontrado.");
+            }
+
+            if (pet.Adotado || pet.Status == "adotado")
+            {
+                throw new InvalidOperationException(
+                    "Um animal adotado não pode voltar a ficar disponível.");
+            }
+
+            var catalogo = CodigoCatalogo(pet.Cuidados) != null;
+
+            var permitido = catalogo
+                ? status == "disponivel" || status == "indisponivel"
+                : (pet.Status == "aprovado" && status == "disponivel") ||
+                  (pet.Status == "disponivel" && status == "indisponivel") ||
+                  (pet.Status == "indisponivel" && status == "disponivel");
+
+            if (!permitido)
+            {
+                throw new InvalidOperationException(
+                    "Esta mudança de disponibilidade não é permitida.");
+            }
+
+            pet.Status = status;
 
             await _repository.AtualizarAsync(pet);
 
@@ -216,7 +332,10 @@ namespace PetsAPI.Services
                     "Você não pode excluir este animal.");
             }
 
-            return await _repository.ExcluirAsync(id);
+            if (pet.Adotado || pet.Status == "adotado")
+                return false;
+
+            return await _repository.ExcluirAsync(id, isMediador);
         }
 
         private readonly record struct DadosEditaveis(
@@ -393,6 +512,104 @@ namespace PetsAPI.Services
         }
 
         // =====================================
+        // VÍNCULO DA RAÇA EXTERNA COM O PET
+        // Gravado em Cuidados. O DTO não devolve
+        // esse texto como cuidado do animal.
+        // =====================================
+
+        internal static string? MontarCodigoCatalogo(
+            string tipo, string? idExterno)
+        {
+            var especie = tipo.Trim().ToLowerInvariant() switch
+            {
+                "gato" => "gato",
+                "cachorro" => "cachorro",
+                _ => null
+            };
+
+            if (especie == null ||
+                string.IsNullOrWhiteSpace(idExterno))
+            {
+                return null;
+            }
+
+            return CodigoCatalogo(
+                PrefixoCatalogo + especie + ":" + idExterno.Trim());
+        }
+
+        private static string? CodigoCatalogo(string? valor)
+        {
+            if (string.IsNullOrWhiteSpace(valor))
+                return null;
+
+            var texto = valor.Trim();
+
+            if (!texto.StartsWith(
+                    PrefixoCatalogo,
+                    StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            var partes = texto.Split(':', 3);
+
+            if (partes.Length != 3 ||
+                partes[1] is not ("cachorro" or "gato") ||
+                partes[2].Length is 0 or > 200)
+            {
+                return null;
+            }
+
+            foreach (var caractere in partes[2])
+            {
+                if (char.IsWhiteSpace(caractere))
+                    return null;
+            }
+
+            return PrefixoCatalogo + partes[1] + ":" + partes[2];
+        }
+
+        private static void AplicarVinculoCatalogo(
+            Pet pet,
+            string? codigoAntes,
+            string? codigoInformado)
+        {
+            var codigoNovo = CodigoCatalogo(codigoInformado);
+
+            if (codigoNovo != null)
+            {
+                pet.Cuidados = codigoNovo;
+                return;
+            }
+
+            if (codigoAntes != null &&
+                string.IsNullOrWhiteSpace(pet.Cuidados))
+            {
+                pet.Cuidados = codigoAntes;
+            }
+        }
+
+        private static async Task<T> ComTravaCatalogoAsync<T>(
+            string codigo,
+            Func<Task<T>> acao)
+        {
+            var trava = TravasCatalogo.GetOrAdd(
+                codigo,
+                _ => new SemaphoreSlim(1, 1));
+
+            await trava.WaitAsync();
+
+            try
+            {
+                return await acao();
+            }
+            finally
+            {
+                trava.Release();
+            }
+        }
+
+        // =====================================
         // CONVERTER MODEL PARA DTO
         // =====================================
 
@@ -415,7 +632,10 @@ namespace PetsAPI.Services
                 Historia = pet.Historia,
                 CasaIdeal = pet.CasaIdeal,
                 Saude = pet.Saude,
-                Cuidados = pet.Cuidados,
+                Cuidados = CodigoCatalogo(pet.Cuidados) == null
+                    ? pet.Cuidados
+                    : null,
+                CodigoCatalogo = CodigoCatalogo(pet.Cuidados),
                 Vacinado = pet.Vacinado,
                 Vermifugado = pet.Vermifugado,
                 Castrado = pet.Castrado,
