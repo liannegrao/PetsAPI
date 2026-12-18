@@ -52,6 +52,8 @@ builder.Services.AddSwaggerGen(options =>
 // CONEXÃO MYSQL
 // =====================================
 
+ConfiguracaoAmbiente.CompletarDesenvolvimento(builder);
+
 var conexao = builder.Configuration
     .GetConnectionString("ConexaoBanco");
 

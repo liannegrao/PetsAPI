@@ -12,6 +12,7 @@ namespace PetsAPI.Data
             var configuracao = new ConfigurationBuilder()
                 .SetBasePath(pasta)
                 .AddJsonFile("appsettings.json", optional: true)
+                .AddJsonFile("appsettings.Development.json", optional: true)
                 .AddUserSecrets(typeof(AppDbContext).Assembly, optional: true)
                 .AddEnvironmentVariables()
                 .Build();
@@ -19,7 +20,13 @@ namespace PetsAPI.Data
             var conexao = configuracao.GetConnectionString("ConexaoBanco");
             if (string.IsNullOrWhiteSpace(conexao))
             {
-                conexao = "Server=127.0.0.1;Port=3306;Database=pets_db;User=app_pets;Password=nao-conecta";
+                conexao = ConfiguracaoAmbiente.ConexaoDemonstracao;
+            }
+
+            if (ConfiguracaoAmbiente.Porta(conexao) == 3309)
+            {
+                throw new InvalidOperationException(
+                    "A porta 3309 aponta para o banco existente. O Update-Database não altera esse banco.");
             }
 
             var options = new DbContextOptionsBuilder<AppDbContext>();

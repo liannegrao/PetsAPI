@@ -4,7 +4,9 @@ API ASP.NET Core do ThunderPets (`net10.0`). O repositório GitHub desta API é 
 
 ## Instalar em outro computador
 
-O banco é somente MySQL. O GitHub não traz as pessoas nem os hashes. Quem for restaurar recebe, por fora do Git, os quatro arquivos originais: `usuarios.json`, `pets.json`, `solicitacoesadocao.json` e `depoimentos.json`. Eles têm 7 usuários, 15 animais, 5 solicitações, os mesmos IDs, perfis, status, relacionamentos e hashes. `depoimentos.json` pode estar vazio.
+O banco é somente MySQL. No Visual Studio, o perfil `https` usa o ambiente Development. Esse ambiente já traz a conexão de demonstração `127.0.0.1`, porta `3306`, banco `pets_db`, usuário `app_pets` e senha `PetsTeste-2026`. Na primeira execução, a API grava uma chave JWT em `PetsAPI/appsettings.Local.json`. Esse arquivo fica fora do Git. Não é preciso criar `secrets.json` nem gerar a chave manualmente.
+
+Se o computador já tiver user-secrets na porta `3309`, essa conexão continua valendo. A API não substitui esse valor e não altera esse banco.
 
 1. Clone a branch `master`:
 
@@ -13,23 +15,27 @@ git clone https://github.com/liannegrao/PetsAPI.git
 cd PetsAPI
 ```
 
-2. Coloque os quatro JSON numa pasta local e prepare o MySQL na porta `3306`. O script cria `pets_db`, o usuário `app_pets`, as tabelas e importa esses arquivos sem pedir novo cadastro. Na porta `3309`, ou se os user-secrets já apontarem para ela, ele para. Se `pets_db` já tiver usuários, ele também para, sem substituir registros.
+2. Prepare o MySQL novo na porta `3306`. O script pede a senha de administrador, cria `pets_db` e o usuário `app_pets`, e aplica `InitialCreate` junto com `SeedDadosIniciais`. Não usa os JSON e não pede `secrets.json`. Na porta `3309`, ou se os user-secrets já apontarem para ela, ele para sem alterar o banco.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1
+```
+
+3. Abra `PetsAPI.slnx` no Visual Studio e inicie com F5 no perfil `https`. A API fica em `https://localhost:7032` e `http://localhost:5007`. O Swagger abre em `https://localhost:7032/swagger`.
+
+4. A carga inicial tem 7 usuários, 15 animais, 5 solicitações e nenhum depoimento. A senha desses usuários é `ThunderPets-Seed-2026`. Para entrar, use uma conta ativa: `mediador3@exemplo.local`, `adotante5@exemplo.local` ou `doador6@exemplo.local`. O `Update-Database` recusa a porta `3309`, porque esses IDs já existem e o `INSERT` conflitaria com a chave primária.
+
+Os quatro JSON originais (`usuarios.json`, `pets.json`, `solicitacoesadocao.json` e `depoimentos.json`) continuam fora do Git. Quem os tiver pode restaurá-los com `-PastaDados`. Esse caminho também para na porta `3309` e quando o banco já tem usuários que não sejam a semente de demonstração.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1 -PastaDados "C:\caminho\dos\json"
 ```
 
-3. Abra `PetsAPI.slnx` no Visual Studio e inicie com F5 no perfil `https`. A API fica em `https://localhost:7032` e `http://localhost:5007`. O Swagger abre em `https://localhost:7032/swagger`. O login usa o e-mail e a senha originais de cada pessoa. Essas senhas não estão no repositório.
-
-Em um MySQL novo e vazio, `Update-Database` (ou `dotnet ef database update`) aplica `InitialCreate` e depois `SeedDadosIniciais`. As tabelas nascem com 7 usuários, 15 animais, 5 solicitações e nenhum depoimento, com os IDs, status, características e datas dos registros originais. Os usuários publicados no repositório usam nome e e-mail de exemplo. A senha desses usuários é `ThunderPets-Seed-2026`. Para entrar, use uma conta ativa: `mediador3@exemplo.local`, `adotante5@exemplo.local` ou `doador6@exemplo.local`. Não execute esse `Update-Database` no banco do SENAI, porta `3309`: esses IDs já existem e o `INSERT` conflitaria com a chave primária. O script acima, em um computador novo, substitui só essa semente de exemplo pelos quatro JSON originais.
-
-A senha do usuário MySQL `app_pets`, só neste computador novo, é `PetsTeste-2026`. A chave JWT fica apenas nos user-secrets locais.
-
 Fotos cujo endereço é `https://localhost:7032/api/Pets/imagens/...` só abrem na máquina em que o arquivo foi enviado. As raças do catálogo usam as URLs públicas que já estão nos registros.
 
 ## Rodar no computador
 
-1. MySQL local continua em `127.0.0.1:3309`, banco `pets_db`. Não apague esses dados.
+1. MySQL local continua em `127.0.0.1:3309`, banco `pets_db`. Não apague esses dados. Os user-secrets dessa porta têm prioridade sobre a conexão de demonstração da porta `3306`.
 2. Os segredos locais ficam no user-secrets do projeto (`UserSecretsId` no `PetsAPI.csproj`), fora do Git. Não apague esse arquivo.
 3. Na pasta do projeto web:
 

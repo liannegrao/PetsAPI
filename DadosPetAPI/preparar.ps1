@@ -1,5 +1,5 @@
-# Cria o MySQL local, as tabelas e importa os quatro JSON originais.
-# A pasta e informada por -PastaDados e nao entra no GitHub.
+# Prepara um MySQL novo na porta 3306 e aplica a migration SeedDadosIniciais.
+# Os JSON originais sao opcionais, via -PastaDados, e nao entram no GitHub.
 # Nao conecta na porta 3309 e nao altera o banco do SENAI CIMATEC.
 
 param(
@@ -19,36 +19,7 @@ if ($Porta -eq 3309) {
 $raiz = Split-Path -Parent $PSScriptRoot
 $projeto = Join-Path $raiz "PetsAPI\PetsAPI.csproj"
 $senhaApp = "PetsTeste-2026"
-
-if ([string]::IsNullOrWhiteSpace($PastaDados)) {
-    $PastaDados = $PSScriptRoot
-}
-
-$arquivos = @(
-    "usuarios.json",
-    "pets.json",
-    "solicitacoesadocao.json",
-    "depoimentos.json"
-)
-
-foreach ($arquivo in $arquivos) {
-    $caminho = Join-Path $PastaDados $arquivo
-    if (-not (Test-Path -LiteralPath $caminho)) {
-        Write-Error "Arquivo original ausente: $caminho. Informe -PastaDados com os quatro JSON exportados."
-        exit 1
-    }
-}
-
-Add-Type -AssemblyName System.Web.Extensions
-$serializador = New-Object System.Web.Script.Serialization.JavaScriptSerializer
-$serializador.MaxJsonLength = 20000000
-
-function Ler-Json([string]$Nome) {
-    $texto = [System.IO.File]::ReadAllText((Join-Path $PastaDados $Nome))
-    $dados = $serializador.DeserializeObject($texto)
-    if ($null -eq $dados) { return @() }
-    return @($dados)
-}
+$importarJson = -not [string]::IsNullOrWhiteSpace($PastaDados)
 
 function Sql-Texto($Valor) {
     if ($null -eq $Valor) { return "NULL" }
@@ -71,114 +42,6 @@ function Sql-Booleano($Valor) {
 function Juntar-Linhas($Linhas) {
     return (($Linhas -join ",`r`n") + ";")
 }
-
-$usuarios = Ler-Json "usuarios.json"
-$pets = Ler-Json "pets.json"
-$solicitacoes = Ler-Json "solicitacoesadocao.json"
-$depoimentos = Ler-Json "depoimentos.json"
-
-if ($usuarios.Count -ne 7 -or $pets.Count -ne 15 -or $solicitacoes.Count -ne 5) {
-    Write-Error "A pasta precisa conter 7 usuarios, 15 animais e 5 solicitacoes. Nada foi importado."
-    exit 1
-}
-
-$idsUsuarios = @{}
-foreach ($usuario in $usuarios) {
-    $id = [int]$usuario["Id"]
-    $idsUsuarios[$id] = $true
-    $hash = [string]$usuario["SenhaHash"]
-    if ($hash.Length -lt 20) {
-        Write-Error "Ha usuario sem o hash original. Nada foi importado."
-        exit 1
-    }
-    if ([string]$usuario["Email"] -like "*thunderpets.local") {
-        Write-Error "A pasta contem contas ficticias. Use os JSON originais. Nada foi importado."
-        exit 1
-    }
-}
-
-$idsPets = @{}
-foreach ($pet in $pets) {
-    $id = [int]$pet["Id"]
-    $idsPets[$id] = $true
-    if (-not $idsUsuarios.ContainsKey([int]$pet["DoadorId"])) {
-        Write-Error "Ha animal com doador inexistente. Nada foi importado."
-        exit 1
-    }
-}
-
-foreach ($solicitacao in $solicitacoes) {
-    if (-not $idsPets.ContainsKey([int]$solicitacao["PetId"]) -or
-        -not $idsUsuarios.ContainsKey([int]$solicitacao["AdotanteId"]) -or
-        -not $idsUsuarios.ContainsKey([int]$solicitacao["MediadorId"])) {
-        Write-Error "Ha solicitacao com relacionamento invalido. Nada foi importado."
-        exit 1
-    }
-}
-
-foreach ($depoimento in $depoimentos) {
-    if (-not $idsUsuarios.ContainsKey([int]$depoimento["UsuarioId"])) {
-        Write-Error "Ha depoimento com usuario inexistente. Nada foi importado."
-        exit 1
-    }
-    if ($null -ne $depoimento["MediadorId"] -and "$($depoimento['MediadorId'])" -ne "" -and
-        -not $idsUsuarios.ContainsKey([int]$depoimento["MediadorId"])) {
-        Write-Error "Ha depoimento com mediador inexistente. Nada foi importado."
-        exit 1
-    }
-}
-
-$sql = New-Object System.Text.StringBuilder
-[void]$sql.AppendLine("USE pets_db;")
-[void]$sql.AppendLine("SET NAMES utf8mb4;")
-[void]$sql.AppendLine("INSERT INTO Usuarios (Id, Nome, Email, SenhaHash, Telefone, Perfil, FotoUrl, DataCadastro, Ativo) VALUES")
-$linhas = @()
-foreach ($usuario in $usuarios) {
-    $linhas += ("  ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8})" -f `
-        (Sql-Inteiro $usuario["Id"]), (Sql-Texto $usuario["Nome"]), (Sql-Texto $usuario["Email"]), `
-        (Sql-Texto $usuario["SenhaHash"]), (Sql-Texto $usuario["Telefone"]), (Sql-Texto $usuario["Perfil"]), `
-        (Sql-Texto $usuario["FotoUrl"]), (Sql-Texto $usuario["DataCadastro"]), (Sql-Booleano $usuario["Ativo"]))
-}
-[void]$sql.AppendLine((Juntar-Linhas $linhas))
-[void]$sql.AppendLine("INSERT INTO Pets (Id, Nome, Especie, Raca, IdadeMeses, Porte, Energia, Personalidade, Descricao, BeneficioEmocional, CaracteristicasPositivas, Historia, CasaIdeal, Saude, Cuidados, Vacinado, Vermifugado, Castrado, NecessidadesEspeciais, FotoUrl, Localizacao, Status, Adotado, DataCadastro, DoadorId) VALUES")
-$linhas = @()
-foreach ($pet in $pets) {
-    $linhas += ("  ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8}, {9}, {10}, {11}, {12}, {13}, {14}, {15}, {16}, {17}, {18}, {19}, {20}, {21}, {22}, {23}, {24})" -f `
-        (Sql-Inteiro $pet["Id"]), (Sql-Texto $pet["Nome"]), (Sql-Texto $pet["Especie"]), (Sql-Texto $pet["Raca"]), `
-        (Sql-Inteiro $pet["IdadeMeses"]), (Sql-Texto $pet["Porte"]), (Sql-Texto $pet["Energia"]), `
-        (Sql-Texto $pet["Personalidade"]), (Sql-Texto $pet["Descricao"]), (Sql-Texto $pet["BeneficioEmocional"]), `
-        (Sql-Texto $pet["CaracteristicasPositivas"]), (Sql-Texto $pet["Historia"]), (Sql-Texto $pet["CasaIdeal"]), `
-        (Sql-Texto $pet["Saude"]), (Sql-Texto $pet["Cuidados"]), (Sql-Booleano $pet["Vacinado"]), `
-        (Sql-Booleano $pet["Vermifugado"]), (Sql-Booleano $pet["Castrado"]), (Sql-Texto $pet["NecessidadesEspeciais"]), `
-        (Sql-Texto $pet["FotoUrl"]), (Sql-Texto $pet["Localizacao"]), (Sql-Texto $pet["Status"]), `
-        (Sql-Booleano $pet["Adotado"]), (Sql-Texto $pet["DataCadastro"]), (Sql-Inteiro $pet["DoadorId"]))
-}
-[void]$sql.AppendLine((Juntar-Linhas $linhas))
-if ($depoimentos.Count -gt 0) {
-    [void]$sql.AppendLine("INSERT INTO Depoimentos (Id, UsuarioId, Comentario, Avaliacao, DataCadastro, Status, MediadorId, DataAvaliacao) VALUES")
-    $linhas = @()
-    foreach ($depoimento in $depoimentos) {
-        $linhas += ("  ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7})" -f `
-            (Sql-Inteiro $depoimento["Id"]), (Sql-Inteiro $depoimento["UsuarioId"]), (Sql-Texto $depoimento["Comentario"]), `
-            (Sql-Inteiro $depoimento["Avaliacao"]), (Sql-Texto $depoimento["DataCadastro"]), (Sql-Texto $depoimento["Status"]), `
-            (Sql-Inteiro $depoimento["MediadorId"]), (Sql-Texto $depoimento["DataAvaliacao"]))
-    }
-    [void]$sql.AppendLine((Juntar-Linhas $linhas))
-}
-[void]$sql.AppendLine("INSERT INTO SolicitacoesAdocao (Id, PetId, AdotanteId, Motivacao, Status, DataSolicitacao, MediadorId, DataAvaliacao, Observacao) VALUES")
-$linhas = @()
-foreach ($solicitacao in $solicitacoes) {
-    $linhas += ("  ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8})" -f `
-        (Sql-Inteiro $solicitacao["Id"]), (Sql-Inteiro $solicitacao["PetId"]), (Sql-Inteiro $solicitacao["AdotanteId"]), `
-        (Sql-Texto $solicitacao["Motivacao"]), (Sql-Texto $solicitacao["Status"]), (Sql-Texto $solicitacao["DataSolicitacao"]), `
-        (Sql-Inteiro $solicitacao["MediadorId"]), (Sql-Texto $solicitacao["DataAvaliacao"]), (Sql-Texto $solicitacao["Observacao"]))
-}
-[void]$sql.AppendLine((Juntar-Linhas $linhas))
-[void]$sql.AppendLine(("ALTER TABLE Usuarios AUTO_INCREMENT = {0};" -f ((@($usuarios | ForEach-Object { [int]$_["Id"] }) | Measure-Object -Maximum).Maximum + 1)))
-[void]$sql.AppendLine(("ALTER TABLE Pets AUTO_INCREMENT = {0};" -f ((@($pets | ForEach-Object { [int]$_["Id"] }) | Measure-Object -Maximum).Maximum + 1)))
-[void]$sql.AppendLine(("ALTER TABLE SolicitacoesAdocao AUTO_INCREMENT = {0};" -f ((@($solicitacoes | ForEach-Object { [int]$_["Id"] }) | Measure-Object -Maximum).Maximum + 1)))
-
-$arquivoSql = Join-Path $PSScriptRoot "importacao-local.sql"
 
 function Find-Mysql {
     $comando = Get-Command mysql.exe -ErrorAction SilentlyContinue
@@ -214,6 +77,145 @@ function Test-SomenteSemente {
     $lista = @("$texto" -split "\r?\n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
     if ($lista.Count -eq 0) { return $false }
     return @($lista | Where-Object { $_ -notlike "*@exemplo.local" }).Count -eq 0
+}
+
+$sql = $null
+$emailMediador = ""
+if ($importarJson) {
+    $arquivos = @(
+        "usuarios.json",
+        "pets.json",
+        "solicitacoesadocao.json",
+        "depoimentos.json"
+    )
+
+    foreach ($arquivo in $arquivos) {
+        $caminho = Join-Path $PastaDados $arquivo
+        if (-not (Test-Path -LiteralPath $caminho)) {
+            Write-Error "Arquivo original ausente: $caminho. Informe -PastaDados com os quatro JSON exportados."
+            exit 1
+        }
+    }
+
+    Add-Type -AssemblyName System.Web.Extensions
+    $serializador = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+    $serializador.MaxJsonLength = 20000000
+
+    function Ler-Json([string]$Nome) {
+        $texto = [System.IO.File]::ReadAllText((Join-Path $PastaDados $Nome))
+        $dados = $serializador.DeserializeObject($texto)
+        if ($null -eq $dados) { return @() }
+        return @($dados)
+    }
+
+    $usuarios = Ler-Json "usuarios.json"
+    $pets = Ler-Json "pets.json"
+    $solicitacoes = Ler-Json "solicitacoesadocao.json"
+    $depoimentos = Ler-Json "depoimentos.json"
+
+    if ($usuarios.Count -ne 7 -or $pets.Count -ne 15 -or $solicitacoes.Count -ne 5) {
+        Write-Error "A pasta precisa conter 7 usuarios, 15 animais e 5 solicitacoes. Nada foi importado."
+        exit 1
+    }
+
+    $idsUsuarios = @{}
+    foreach ($usuario in $usuarios) {
+        $id = [int]$usuario["Id"]
+        $idsUsuarios[$id] = $true
+        $hash = [string]$usuario["SenhaHash"]
+        if ($hash.Length -lt 20) {
+            Write-Error "Ha usuario sem o hash original. Nada foi importado."
+            exit 1
+        }
+        if ([string]$usuario["Email"] -like "*thunderpets.local") {
+            Write-Error "A pasta contem contas ficticias. Use os JSON originais. Nada foi importado."
+            exit 1
+        }
+    }
+
+    $idsPets = @{}
+    foreach ($pet in $pets) {
+        $id = [int]$pet["Id"]
+        $idsPets[$id] = $true
+        if (-not $idsUsuarios.ContainsKey([int]$pet["DoadorId"])) {
+            Write-Error "Ha animal com doador inexistente. Nada foi importado."
+            exit 1
+        }
+    }
+
+    foreach ($solicitacao in $solicitacoes) {
+        if (-not $idsPets.ContainsKey([int]$solicitacao["PetId"]) -or
+            -not $idsUsuarios.ContainsKey([int]$solicitacao["AdotanteId"]) -or
+            -not $idsUsuarios.ContainsKey([int]$solicitacao["MediadorId"])) {
+            Write-Error "Ha solicitacao com relacionamento invalido. Nada foi importado."
+            exit 1
+        }
+    }
+
+    foreach ($depoimento in $depoimentos) {
+        if (-not $idsUsuarios.ContainsKey([int]$depoimento["UsuarioId"])) {
+            Write-Error "Ha depoimento com usuario inexistente. Nada foi importado."
+            exit 1
+        }
+        if ($null -ne $depoimento["MediadorId"] -and "$($depoimento['MediadorId'])" -ne "" -and
+            -not $idsUsuarios.ContainsKey([int]$depoimento["MediadorId"])) {
+            Write-Error "Ha depoimento com mediador inexistente. Nada foi importado."
+            exit 1
+        }
+    }
+
+    $sql = New-Object System.Text.StringBuilder
+    [void]$sql.AppendLine("USE pets_db;")
+    [void]$sql.AppendLine("SET NAMES utf8mb4;")
+    [void]$sql.AppendLine("INSERT INTO Usuarios (Id, Nome, Email, SenhaHash, Telefone, Perfil, FotoUrl, DataCadastro, Ativo) VALUES")
+    $linhas = @()
+    foreach ($usuario in $usuarios) {
+        $linhas += ("  ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8})" -f `
+            (Sql-Inteiro $usuario["Id"]), (Sql-Texto $usuario["Nome"]), (Sql-Texto $usuario["Email"]), `
+            (Sql-Texto $usuario["SenhaHash"]), (Sql-Texto $usuario["Telefone"]), (Sql-Texto $usuario["Perfil"]), `
+            (Sql-Texto $usuario["FotoUrl"]), (Sql-Texto $usuario["DataCadastro"]), (Sql-Booleano $usuario["Ativo"]))
+    }
+    [void]$sql.AppendLine((Juntar-Linhas $linhas))
+    [void]$sql.AppendLine("INSERT INTO Pets (Id, Nome, Especie, Raca, IdadeMeses, Porte, Energia, Personalidade, Descricao, BeneficioEmocional, CaracteristicasPositivas, Historia, CasaIdeal, Saude, Cuidados, Vacinado, Vermifugado, Castrado, NecessidadesEspeciais, FotoUrl, Localizacao, Status, Adotado, DataCadastro, DoadorId) VALUES")
+    $linhas = @()
+    foreach ($pet in $pets) {
+        $linhas += ("  ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8}, {9}, {10}, {11}, {12}, {13}, {14}, {15}, {16}, {17}, {18}, {19}, {20}, {21}, {22}, {23}, {24})" -f `
+            (Sql-Inteiro $pet["Id"]), (Sql-Texto $pet["Nome"]), (Sql-Texto $pet["Especie"]), (Sql-Texto $pet["Raca"]), `
+            (Sql-Inteiro $pet["IdadeMeses"]), (Sql-Texto $pet["Porte"]), (Sql-Texto $pet["Energia"]), `
+            (Sql-Texto $pet["Personalidade"]), (Sql-Texto $pet["Descricao"]), (Sql-Texto $pet["BeneficioEmocional"]), `
+            (Sql-Texto $pet["CaracteristicasPositivas"]), (Sql-Texto $pet["Historia"]), (Sql-Texto $pet["CasaIdeal"]), `
+            (Sql-Texto $pet["Saude"]), (Sql-Texto $pet["Cuidados"]), (Sql-Booleano $pet["Vacinado"]), `
+            (Sql-Booleano $pet["Vermifugado"]), (Sql-Booleano $pet["Castrado"]), (Sql-Texto $pet["NecessidadesEspeciais"]), `
+            (Sql-Texto $pet["FotoUrl"]), (Sql-Texto $pet["Localizacao"]), (Sql-Texto $pet["Status"]), `
+            (Sql-Booleano $pet["Adotado"]), (Sql-Texto $pet["DataCadastro"]), (Sql-Inteiro $pet["DoadorId"]))
+    }
+    [void]$sql.AppendLine((Juntar-Linhas $linhas))
+    if ($depoimentos.Count -gt 0) {
+        [void]$sql.AppendLine("INSERT INTO Depoimentos (Id, UsuarioId, Comentario, Avaliacao, DataCadastro, Status, MediadorId, DataAvaliacao) VALUES")
+        $linhas = @()
+        foreach ($depoimento in $depoimentos) {
+            $linhas += ("  ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7})" -f `
+                (Sql-Inteiro $depoimento["Id"]), (Sql-Inteiro $depoimento["UsuarioId"]), (Sql-Texto $depoimento["Comentario"]), `
+                (Sql-Inteiro $depoimento["Avaliacao"]), (Sql-Texto $depoimento["DataCadastro"]), (Sql-Texto $depoimento["Status"]), `
+                (Sql-Inteiro $depoimento["MediadorId"]), (Sql-Texto $depoimento["DataAvaliacao"]))
+        }
+        [void]$sql.AppendLine((Juntar-Linhas $linhas))
+    }
+    [void]$sql.AppendLine("INSERT INTO SolicitacoesAdocao (Id, PetId, AdotanteId, Motivacao, Status, DataSolicitacao, MediadorId, DataAvaliacao, Observacao) VALUES")
+    $linhas = @()
+    foreach ($solicitacao in $solicitacoes) {
+        $linhas += ("  ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8})" -f `
+            (Sql-Inteiro $solicitacao["Id"]), (Sql-Inteiro $solicitacao["PetId"]), (Sql-Inteiro $solicitacao["AdotanteId"]), `
+            (Sql-Texto $solicitacao["Motivacao"]), (Sql-Texto $solicitacao["Status"]), (Sql-Texto $solicitacao["DataSolicitacao"]), `
+            (Sql-Inteiro $solicitacao["MediadorId"]), (Sql-Texto $solicitacao["DataAvaliacao"]), (Sql-Texto $solicitacao["Observacao"]))
+    }
+    [void]$sql.AppendLine((Juntar-Linhas $linhas))
+    [void]$sql.AppendLine(("ALTER TABLE Usuarios AUTO_INCREMENT = {0};" -f ((@($usuarios | ForEach-Object { [int]$_["Id"] }) | Measure-Object -Maximum).Maximum + 1)))
+    [void]$sql.AppendLine(("ALTER TABLE Pets AUTO_INCREMENT = {0};" -f ((@($pets | ForEach-Object { [int]$_["Id"] }) | Measure-Object -Maximum).Maximum + 1)))
+    [void]$sql.AppendLine(("ALTER TABLE SolicitacoesAdocao AUTO_INCREMENT = {0};" -f ((@($solicitacoes | ForEach-Object { [int]$_["Id"] }) | Measure-Object -Maximum).Maximum + 1)))
+
+    $mediador = $usuarios | Where-Object { [string]$_["Perfil"] -eq "mediador" -and ("$($_['Ativo'])" -eq "1" -or "$($_['Ativo'])" -eq "True") } | Select-Object -First 1
+    if ($null -ne $mediador) { $emailMediador = [string]$mediador["Email"] }
 }
 
 $segredos = dotnet user-secrets list --project $projeto 2>&1 | Out-String
@@ -253,21 +255,7 @@ finally {
     $senhaAdmin = $null
 }
 
-$mediador = $usuarios | Where-Object { [string]$_["Perfil"] -eq "mediador" -and ("$($_['Ativo'])" -eq "1" -or "$($_['Ativo'])" -eq "True") } | Select-Object -First 1
-$emailMediador = [string]$mediador["Email"]
-$bytes = New-Object byte[] 48
-[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-$chaveJwt = [Convert]::ToBase64String($bytes)
-$conexao = "Server=$Servidor;Port=$Porta;Database=pets_db;User=app_pets;Password=$senhaApp"
-
-dotnet user-secrets set "Database:Provider" "MySql" --project $projeto | Out-Null
-dotnet user-secrets set "ConnectionStrings:ConexaoBanco" $conexao --project $projeto | Out-Null
-dotnet user-secrets set "Jwt:Chave" $chaveJwt --project $projeto | Out-Null
-dotnet user-secrets set "Jwt:Issuer" "PetsAPI" --project $projeto | Out-Null
-dotnet user-secrets set "Jwt:Audience" "ThunderPets" --project $projeto | Out-Null
-dotnet user-secrets set "Jwt:ExpiracaoMinutos" "60" --project $projeto | Out-Null
-dotnet user-secrets set "Mediador:EmailAutorizado" $emailMediador --project $projeto | Out-Null
-dotnet user-secrets set "Mediador:CodigoConvite" "CONVITE-TESTE" --project $projeto | Out-Null
+if ($Porta -eq 3309) { throw "Porta 3309 bloqueada." }
 
 Push-Location $raiz
 try {
@@ -282,6 +270,31 @@ finally {
     Pop-Location
 }
 
+if (-not $importarJson) {
+    Write-Output "MySQL de demonstracao pronto na porta $Porta."
+    Write-Output "A migration SeedDadosIniciais inseriu 7 usuarios, 15 animais e 5 solicitacoes."
+    Write-Output "Abra PetsAPI.slnx no Visual Studio e inicie o perfil https."
+    Write-Output "Swagger: https://localhost:7032/swagger"
+    Write-Output "Login da semente: mediador3@exemplo.local, adotante5@exemplo.local ou doador6@exemplo.local. Senha: ThunderPets-Seed-2026."
+    return
+}
+
+if (-not [string]::IsNullOrWhiteSpace($emailMediador)) {
+    $bytes = New-Object byte[] 48
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    $chaveJwt = [Convert]::ToBase64String($bytes)
+    $conexao = "Server=$Servidor;Port=$Porta;Database=pets_db;User=app_pets;Password=$senhaApp"
+    dotnet user-secrets set "Database:Provider" "MySql" --project $projeto | Out-Null
+    dotnet user-secrets set "ConnectionStrings:ConexaoBanco" $conexao --project $projeto | Out-Null
+    dotnet user-secrets set "Jwt:Chave" $chaveJwt --project $projeto | Out-Null
+    dotnet user-secrets set "Jwt:Issuer" "PetsAPI" --project $projeto | Out-Null
+    dotnet user-secrets set "Jwt:Audience" "ThunderPets" --project $projeto | Out-Null
+    dotnet user-secrets set "Jwt:ExpiracaoMinutos" "60" --project $projeto | Out-Null
+    dotnet user-secrets set "Mediador:EmailAutorizado" $emailMediador --project $projeto | Out-Null
+    dotnet user-secrets set "Mediador:CodigoConvite" "CONVITE-TESTE" --project $projeto | Out-Null
+}
+
+$arquivoSql = Join-Path $PSScriptRoot "importacao-local.sql"
 try {
     $quantidadeFinal = Invoke-Mysql -Exe $mysql -Usuario "app_pets" -Senha $senhaApp -Banco "pets_db" -Comando "SELECT COUNT(*) FROM Usuarios;"
     $somenteSemente = [int]"$quantidadeFinal".Trim() -gt 0 -and (Test-SomenteSemente -Usuario "app_pets" -Senha $senhaApp)
