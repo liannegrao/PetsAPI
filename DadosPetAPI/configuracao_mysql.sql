@@ -1,7 +1,7 @@
--- Prepara um MySQL novo para o ThunderPets.
--- Senha publica de demonstracao, exclusiva deste exemplo.
+-- Cria somente o banco e o usuario MySQL de um computador novo.
+-- Nao contem pessoas, animais nem hashes.
 -- Nao execute no MySQL do SENAI CIMATEC (porta 3309).
--- O script DadosPetAPI/preparar.ps1 faz estes mesmos passos e recusa a porta 3309.
+-- A importacao dos JSON originais fica em DadosPetAPI/preparar.ps1.
 
 CREATE DATABASE IF NOT EXISTS pets_db
   CHARACTER SET utf8mb4

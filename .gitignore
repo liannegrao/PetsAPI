@@ -365,6 +365,9 @@ FodyWeavers.xsd
 # Segredos locais. Não publicar.
 secrets.json
 **/secrets.json
+DadosPetAPI/usuarios.json
+DadosPetAPI/origem/
+DadosPetAPI/importacao-local.sql
 .env
 .env.*
 !.env.example

@@ -1,10 +1,10 @@
 # PetsAPI
 
-API ASP.NET Core do ThunderPets (`net10.0`). O repositório GitHub desta API é [liannegrao/PetsAPI](https://github.com/liannegrao/PetsAPI). A versão para testar em outro computador está na branch `cursor/mysql-exclusivo-dados-teste`. A branch `master` e o deploy do Render não são alterados por essa versão. Não coloque senhas reais nem chaves JWT neste repositório. As senhas documentadas abaixo servem só para a demonstração pública.
+API ASP.NET Core do ThunderPets (`net10.0`). O repositório GitHub desta API é [liannegrao/PetsAPI](https://github.com/liannegrao/PetsAPI). A versão para testar em outro computador está na branch `cursor/mysql-exclusivo-dados-teste`. A branch `master` e o deploy do Render não são alterados por essa versão. Não coloque senhas reais, hashes originais nem o `usuarios.json` neste repositório.
 
 ## Instalar em outro computador
 
-O banco é somente MySQL. Quem baixa o projeto usa a porta `3306`. A porta `3309` do SENAI CIMATEC não entra nesse preparo. Os animais, as solicitações, os ids, os status e os relacionamentos vêm de `DadosPetAPI/pets.json` e `DadosPetAPI/solicitacoesadocao.json`. As contas abaixo são de teste. `depoimentos.json` está vazio.
+O banco é somente MySQL. O GitHub não traz as pessoas nem os hashes. Quem for restaurar recebe, por fora do Git, os quatro arquivos originais: `usuarios.json`, `pets.json`, `solicitacoesadocao.json` e `depoimentos.json`. Eles têm 7 usuários, 15 animais, 5 solicitações, os mesmos IDs, perfis, status, relacionamentos e hashes. `depoimentos.json` pode estar vazio.
 
 1. Clone a branch de teste:
 
@@ -13,21 +13,15 @@ git clone -b cursor/mysql-exclusivo-dados-teste https://github.com/liannegrao/Pe
 cd PetsAPI
 ```
 
-2. Prepare o MySQL, as tabelas e os dados de demonstração. O script pede a senha de administrador do MySQL, não a grava, cria `pets_db` e o usuário `app_pets`, aplica a migration e importa `dados_teste.sql`. Se a porta for `3309`, ou se os user-secrets já apontarem para ela, o script para sem alterar nada.
+2. Coloque os quatro JSON numa pasta local e prepare o MySQL na porta `3306`. O script cria `pets_db`, o usuário `app_pets`, as tabelas e importa esses arquivos sem pedir novo cadastro. Na porta `3309`, ou se os user-secrets já apontarem para ela, ele para. Se `pets_db` já tiver usuários, ele também para, sem substituir registros.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1
+powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1 -PastaDados "C:\caminho\dos\json"
 ```
 
-3. Abra `PetsAPI.slnx` no Visual Studio e inicie com F5 no perfil `https`. A API fica em `https://localhost:7032` e `http://localhost:5007`. O Swagger abre em `https://localhost:7032/swagger`. Confira `GET /health`. Em `POST /api/Auth/login`, envie `email` e `password`. No Authorize, informe `Bearer` e o token.
+3. Abra `PetsAPI.slnx` no Visual Studio e inicie com F5 no perfil `https`. A API fica em `https://localhost:7032` e `http://localhost:5007`. O Swagger abre em `https://localhost:7032/swagger`. O login usa o e-mail e a senha originais de cada pessoa. Essas senhas não estão no repositório.
 
-A senha do usuário MySQL `app_pets` nesta demonstração é `PetsTeste-2026`. O código de convite do mediador gravado pelo script é `CONVITE-TESTE`. A chave JWT é gerada só na máquina de quem executa o script.
-
-| Perfil | E-mail | Senha |
-| --- | --- | --- |
-| Mediador | `mediador.teste@thunderpets.local` | `Mediador-Teste-2026` |
-| Adotante | `adotante.teste@thunderpets.local` | `Adotante-Teste-2026` |
-| Doador | `doador.teste@thunderpets.local` | `Doador-Teste-2026` |
+A senha do usuário MySQL `app_pets`, só neste computador novo, é `PetsTeste-2026`. A chave JWT fica apenas nos user-secrets locais.
 
 Fotos cujo endereço é `https://localhost:7032/api/Pets/imagens/...` só abrem na máquina em que o arquivo foi enviado. As raças do catálogo usam as URLs públicas que já estão nos registros.
 
