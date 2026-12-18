@@ -1,38 +1,27 @@
 # PetsAPI
 
-API ASP.NET Core do ThunderPets (`net10.0`). O repositório GitHub desta API é [liannegrao/PetsAPI](https://github.com/liannegrao/PetsAPI). A versão para testar em outro computador está na branch `cursor/mysql-exclusivo-dados-teste`. A branch `master` e o deploy do Render não são alterados por essa versão. Não coloque senhas reais, chaves JWT, connection strings nem códigos de convite neste repositório.
+API ASP.NET Core do ThunderPets (`net10.0`). O repositório GitHub desta API é [liannegrao/PetsAPI](https://github.com/liannegrao/PetsAPI). A versão para testar em outro computador está na branch `cursor/mysql-exclusivo-dados-teste`. A branch `master` e o deploy do Render não são alterados por essa versão. Não coloque senhas reais nem chaves JWT neste repositório. As senhas documentadas abaixo servem só para a demonstração pública.
 
 ## Instalar em outro computador
 
-O banco continua sendo somente MySQL. `dados_teste.sql` restaura os animais, as solicitações e os mesmos ids, status e relacionamentos. As contas de acesso desse script são de teste, para o repositório público não levar nomes, e-mails, telefone nem hashes originais. Os dados originais permanecem só no ambiente privado. `depoimentos.json` está vazio, então não há depoimentos para inserir.
+O banco é somente MySQL. Quem baixa o projeto usa a porta `3306`. A porta `3309` do SENAI CIMATEC não entra nesse preparo. Os animais, as solicitações, os ids, os status e os relacionamentos vêm de `DadosPetAPI/pets.json` e `DadosPetAPI/solicitacoesadocao.json`. As contas abaixo são de teste. `depoimentos.json` está vazio.
 
-1. Clone o repositório e a branch de teste:
+1. Clone a branch de teste:
 
 ```powershell
 git clone -b cursor/mysql-exclusivo-dados-teste https://github.com/liannegrao/PetsAPI.git
-```
-
-2. Abra `PetsAPI.slnx` no Visual Studio, com o projeto `PetsAPI` e o perfil `https` (`https://localhost:7032` e `http://localhost:5007`).
-3. Configure o MySQL em `127.0.0.1`. Em um computador comum a porta é `3306`. No SENAI CIMATEC o servidor já usado escuta na `3309`. A porta entra só na connection string. Num MySQL novo, troque `TROQUE_A_SENHA` em `DadosPetAPI/configuracao_mysql.sql` e execute o arquivo como administrador. Ele cria o banco `pets_db` e o usuário `app_pets`. Não execute esse arquivo no banco que já tem os dados do ambiente privado.
-4. Configure os user-secrets a partir de `secrets.example.json`. Use a mesma senha escolhida no script. Quem está na porta `3309` troca `Port=3306` por `Port=3309`. Preencha `Jwt:Chave` com um Base64 de pelo menos 32 bytes, `Mediador:EmailAutorizado` com `mediador.teste@thunderpets.local` e um `Mediador:CodigoConvite` escolhido por você. As chaves de Dog API e Cat API ficam vazias até serem necessárias.
-
-```powershell
 cd PetsAPI
-dotnet user-secrets set "ConnectionStrings:ConexaoBanco" "Server=127.0.0.1;Port=3306;Database=pets_db;User=app_pets;Password=SUA_SENHA"
-dotnet user-secrets set "Jwt:Chave" "SUA_CHAVE_BASE64"
-dotnet user-secrets set "Mediador:EmailAutorizado" "mediador.teste@thunderpets.local"
-dotnet user-secrets set "Mediador:CodigoConvite" "SEU_CONVITE"
 ```
 
-5. Com o `pets_db` ainda vazio, execute a migration `PetsAPI/Migrations/20261204164219_InitialCreate.cs`. Não rode este comando no banco do SENAI CIMATEC.
+2. Prepare o MySQL, as tabelas e os dados de demonstração. O script pede a senha de administrador do MySQL, não a grava, cria `pets_db` e o usuário `app_pets`, aplica a migration e importa `dados_teste.sql`. Se a porta for `3309`, ou se os user-secrets já apontarem para ela, o script para sem alterar nada.
 
 ```powershell
-dotnet tool install --global dotnet-ef --version 9.0.0
-dotnet ef database update --project PetsAPI
+powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1
 ```
 
-6. Restaure os dados cadastrados importando `DadosPetAPI/dados_teste.sql` nesse `pets_db`.
-7. Execute e teste a API pelo Swagger. No Visual Studio, inicie com F5 no perfil `https` e abra `https://localhost:7032/swagger`. Confira `GET /health`. Em `POST /api/Auth/login`, entre com uma das contas abaixo. O corpo usa `email` e `password`. Copie o token retornado, clique em Authorize e informe `Bearer` seguido do token. Com o mediador, consulte os animais. Com o adotante, consulte as solicitações. Com o doador, consulte os próprios animais.
+3. Abra `PetsAPI.slnx` no Visual Studio e inicie com F5 no perfil `https`. A API fica em `https://localhost:7032` e `http://localhost:5007`. O Swagger abre em `https://localhost:7032/swagger`. Confira `GET /health`. Em `POST /api/Auth/login`, envie `email` e `password`. No Authorize, informe `Bearer` e o token.
+
+A senha do usuário MySQL `app_pets` nesta demonstração é `PetsTeste-2026`. O código de convite do mediador gravado pelo script é `CONVITE-TESTE`. A chave JWT é gerada só na máquina de quem executa o script.
 
 | Perfil | E-mail | Senha |
 | --- | --- | --- |
