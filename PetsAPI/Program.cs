@@ -49,7 +49,7 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 // =====================================
-// CONEXÃO: MYSQL LOCAL OU POSTGRES
+// CONEXÃO MYSQL
 // =====================================
 
 var conexao = builder.Configuration
@@ -62,35 +62,10 @@ if (string.IsNullOrWhiteSpace(conexao))
         "Defina ConnectionStrings__ConexaoBanco.");
 }
 
-var provedorBanco = builder.Configuration["Database:Provider"];
-
-if (string.IsNullOrWhiteSpace(provedorBanco))
-{
-    provedorBanco = builder.Environment.IsDevelopment()
-        ? "MySql"
-        : "Postgres";
-}
-
-if (ProvedorEhPostgres(provedorBanco))
-{
-    builder.Services.AddDbContext<PostgresDbContext>(options =>
-        options.UseNpgsql(GarantirSslPostgres(conexao)));
-
-    builder.Services.AddScoped<AppDbContext>(sp =>
-        sp.GetRequiredService<PostgresDbContext>());
-}
-else if (ProvedorEhMySql(provedorBanco))
-{
-    builder.Services.AddDbContext<AppDbContext>(options =>
-        options.UseMySql(
-            conexao,
-            ServerVersion.AutoDetect(conexao)));
-}
-else
-{
-    throw new InvalidOperationException(
-        "Database:Provider deve ser MySql ou Postgres.");
-}
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseMySql(
+        conexao,
+        ServerVersion.AutoDetect(conexao)));
 
 // =====================================
 // REPOSITORIES
@@ -475,31 +450,3 @@ static bool EhConflitoBanco(Exception ex)
     return ErrosBanco.EhConflitoConcorrencia(ex);
 }
 
-static bool ProvedorEhPostgres(string provedor)
-{
-    return provedor.Equals("Postgres", StringComparison.OrdinalIgnoreCase) ||
-        provedor.Equals("PostgreSQL", StringComparison.OrdinalIgnoreCase) ||
-        provedor.Equals("Npgsql", StringComparison.OrdinalIgnoreCase);
-}
-
-static bool ProvedorEhMySql(string provedor)
-{
-    return provedor.Equals("MySql", StringComparison.OrdinalIgnoreCase) ||
-        provedor.Equals("MySQL", StringComparison.OrdinalIgnoreCase);
-}
-
-static string GarantirSslPostgres(string conexao)
-{
-    if (conexao.Contains(
-            "SSL Mode",
-            StringComparison.OrdinalIgnoreCase) ||
-        conexao.Contains(
-            "Ssl Mode",
-            StringComparison.OrdinalIgnoreCase))
-    {
-        return conexao;
-    }
-
-    return conexao.Trim().TrimEnd(';') +
-        ";SSL Mode=Require;Trust Server Certificate=true";
-}

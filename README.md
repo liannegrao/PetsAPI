@@ -1,6 +1,46 @@
 # PetsAPI
 
-API ASP.NET Core do ThunderPets (`net10.0`). O repositório GitHub desta API é [liannegrao/PetsAPI](https://github.com/liannegrao/PetsAPI), branch `master`. Não coloque senhas, chaves JWT, connection strings nem códigos de convite neste repositório.
+API ASP.NET Core do ThunderPets (`net10.0`). O repositório GitHub desta API é [liannegrao/PetsAPI](https://github.com/liannegrao/PetsAPI). A versão para testar em outro computador está na branch `cursor/mysql-exclusivo-dados-teste`. A branch `master` e o deploy do Render não são alterados por essa versão. Não coloque senhas reais, chaves JWT, connection strings nem códigos de convite neste repositório.
+
+## Instalar em outro computador
+
+O banco continua sendo somente MySQL. `dados_teste.sql` restaura os animais, as solicitações e os mesmos ids, status e relacionamentos. As contas de acesso desse script são de teste, para o repositório público não levar nomes, e-mails, telefone nem hashes originais. Os dados originais permanecem só no ambiente privado. `depoimentos.json` está vazio, então não há depoimentos para inserir.
+
+1. Clone o repositório e a branch de teste:
+
+```powershell
+git clone -b cursor/mysql-exclusivo-dados-teste https://github.com/liannegrao/PetsAPI.git
+```
+
+2. Abra `PetsAPI.slnx` no Visual Studio, com o projeto `PetsAPI` e o perfil `https` (`https://localhost:7032` e `http://localhost:5007`).
+3. Configure o MySQL em `127.0.0.1`. Em um computador comum a porta é `3306`. No SENAI CIMATEC o servidor já usado escuta na `3309`. A porta entra só na connection string. Num MySQL novo, troque `TROQUE_A_SENHA` em `DadosPetAPI/configuracao_mysql.sql` e execute o arquivo como administrador. Ele cria o banco `pets_db` e o usuário `app_pets`. Não execute esse arquivo no banco que já tem os dados do ambiente privado.
+4. Configure os user-secrets a partir de `secrets.example.json`. Use a mesma senha escolhida no script. Quem está na porta `3309` troca `Port=3306` por `Port=3309`. Preencha `Jwt:Chave` com um Base64 de pelo menos 32 bytes, `Mediador:EmailAutorizado` com `mediador.teste@thunderpets.local` e um `Mediador:CodigoConvite` escolhido por você. As chaves de Dog API e Cat API ficam vazias até serem necessárias.
+
+```powershell
+cd PetsAPI
+dotnet user-secrets set "ConnectionStrings:ConexaoBanco" "Server=127.0.0.1;Port=3306;Database=pets_db;User=app_pets;Password=SUA_SENHA"
+dotnet user-secrets set "Jwt:Chave" "SUA_CHAVE_BASE64"
+dotnet user-secrets set "Mediador:EmailAutorizado" "mediador.teste@thunderpets.local"
+dotnet user-secrets set "Mediador:CodigoConvite" "SEU_CONVITE"
+```
+
+5. Com o `pets_db` ainda vazio, execute a migration `PetsAPI/Migrations/20261204164219_InitialCreate.cs`. Não rode este comando no banco do SENAI CIMATEC.
+
+```powershell
+dotnet tool install --global dotnet-ef --version 9.0.0
+dotnet ef database update --project PetsAPI
+```
+
+6. Restaure os dados cadastrados importando `DadosPetAPI/dados_teste.sql` nesse `pets_db`.
+7. Execute e teste a API pelo Swagger. No Visual Studio, inicie com F5 no perfil `https` e abra `https://localhost:7032/swagger`. Confira `GET /health`. Em `POST /api/Auth/login`, entre com uma das contas abaixo. O corpo usa `email` e `password`. Copie o token retornado, clique em Authorize e informe `Bearer` seguido do token. Com o mediador, consulte os animais. Com o adotante, consulte as solicitações. Com o doador, consulte os próprios animais.
+
+| Perfil | E-mail | Senha |
+| --- | --- | --- |
+| Mediador | `mediador.teste@thunderpets.local` | `Mediador-Teste-2026` |
+| Adotante | `adotante.teste@thunderpets.local` | `Adotante-Teste-2026` |
+| Doador | `doador.teste@thunderpets.local` | `Doador-Teste-2026` |
+
+Fotos cujo endereço é `https://localhost:7032/api/Pets/imagens/...` só abrem na máquina em que o arquivo foi enviado. As raças do catálogo usam as URLs públicas que já estão nos registros.
 
 ## Rodar no computador
 
@@ -25,7 +65,7 @@ O ASP.NET Core lê a configuração com `__` no lugar de `:`.
 
 | Nome | Chave no código | Obrigatória em produção |
 | --- | --- | --- |
-| `Database__Provider` | `Database:Provider` | Sim. `Postgres` no Render. `MySql` no computador |
+| `Database__Provider` | `Database:Provider` | Sim. `MySql` no computador e em produção |
 | `ConnectionStrings__ConexaoBanco` | `ConnectionStrings:ConexaoBanco` | Sim |
 | `Jwt__Chave` | `Jwt:Chave` | Sim. Base64 com pelo menos 32 bytes |
 | `Jwt__Issuer` | `Jwt:Issuer` | Não. Padrão `PetsAPI` |
@@ -46,15 +86,11 @@ O ASP.NET Core lê a configuração com `__` no lugar de `:`.
 
 O arquivo `.env.example` lista esses nomes e não tem valores. Não commite um `.env` preenchido.
 
-No computador, `Database__Provider` fica `MySql` e a connection string do user-secrets continua em `127.0.0.1`, porta `3309`, banco `pets_db`.
-
-No Render, `Database__Provider` é `Postgres`. A connection string é a do Supabase, no formato do Npgsql, com Session Pooler na porta `5432` e SSL. Sem valores reais:
+No computador e no Render, `Database__Provider` fica `MySql`. A connection string do user-secrets, neste computador do SENAI CIMATEC, continua em `127.0.0.1`, porta `3309`, banco `pets_db`. Em outro computador a porta usual é `3306`, como em `secrets.example.json`. No Render, cole a connection string MySQL no painel. Sem valores reais:
 
 ```text
-Host=HOST;Port=5432;Database=postgres;Username=postgres.PROJECT_REF;Password=SENHA;SSL Mode=Require;Trust Server Certificate=true;Maximum Pool Size=10
+Server=127.0.0.1;Port=3309;Database=pets_db;User=USUARIO;Password=SENHA
 ```
-
-O usuário do Session Pooler é `postgres.` seguido da referência do projeto. Não use a chave anon do Supabase nesta variável.
 
 ## Docker
 
@@ -89,22 +125,18 @@ Crie as variáveis da tabela acima no painel. O Render já define `PORT`. Defina
 
 O arquivo `render.yaml` descreve o mesmo serviço para um Blueprint. Os segredos estão com `sync: false` para serem colados no painel, não no arquivo.
 
-## PostgreSQL no Supabase
+## Banco MySQL
 
-O MySQL local em `127.0.0.1:3309`, banco `pets_db`, permanece. Não rode `DROP DATABASE`, `EnsureDeleted` nem `dotnet ef database drop`. Não aplique a migration MySQL `Migrations/20261204164219_InitialCreate` no Supabase.
+O MySQL local fica em `127.0.0.1:3309`, banco `pets_db`. Não rode `DROP DATABASE`, `EnsureDeleted` nem `dotnet ef database drop`. Não recrie a migration `Migrations/20261204164219_InitialCreate` se ela já estiver em `__efmigrationshistory`.
 
-A migration do PostgreSQL fica em `Migrations/Postgres` e o script para colar no Supabase é `supabase/criar-tabelas.sql`.
-
-1. No painel do Supabase, abra SQL Editor.
-2. Cole o conteúdo de `supabase/criar-tabelas.sql` e execute. O script cria `Usuarios`, `Pets`, `SolicitacoesAdocao` e `Depoimentos`, com chave primária, e-mail único, chaves estrangeiras `ON DELETE RESTRICT`, índices e datas `timestamp with time zone` em UTC. No final, liga Row Level Security e revoga o acesso de `anon` e `authenticated`. A API entra pelo Session Pooler como dono do banco e não usa a API pública do Supabase.
-3. No Render, no serviço da API, confira:
+No Render, confira:
 
 | Variável | Valor |
 | --- | --- |
-| `Database__Provider` | `Postgres` |
-| `ConnectionStrings__ConexaoBanco` | a connection string Npgsql do Session Pooler, porta `5432` |
+| `Database__Provider` | `MySql` |
+| `ConnectionStrings__ConexaoBanco` | a connection string MySQL, colada no painel |
 
-O `render.yaml` já deixa `Database__Provider` como `Postgres`. A connection string continua em branco no repositório para você colar no painel. Depois de salvar, faça um novo deploy. A API não cria nem apaga tabelas ao iniciar.
+O `render.yaml` deixa `Database__Provider` como `MySql`. A connection string continua em branco no repositório. A API não cria nem apaga tabelas ao iniciar.
 
 ## Fotos
 
