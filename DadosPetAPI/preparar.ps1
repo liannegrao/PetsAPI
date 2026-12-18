@@ -208,6 +208,14 @@ function Invoke-Mysql {
     }
 }
 
+function Test-SomenteSemente {
+    param([string]$Usuario, [string]$Senha)
+    $texto = Invoke-Mysql -Exe $mysql -Usuario $Usuario -Senha $Senha -Banco "pets_db" -Comando "SELECT Email FROM Usuarios;"
+    $lista = @("$texto" -split "\r?\n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if ($lista.Count -eq 0) { return $false }
+    return @($lista | Where-Object { $_ -notlike "*@exemplo.local" }).Count -eq 0
+}
+
 $segredos = dotnet user-secrets list --project $projeto 2>&1 | Out-String
 if ($segredos -match "Port=3309") {
     Write-Error "Os user-secrets deste computador apontam para a porta 3309. Nada foi alterado."
@@ -224,7 +232,7 @@ try {
     $tabela = Invoke-Mysql -Exe $mysql -Usuario $Administrador -Senha $senhaAdmin -Comando "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'pets_db' AND table_name = 'Usuarios';"
     if ("$tabela".Trim() -eq "1") {
         $quantidade = Invoke-Mysql -Exe $mysql -Usuario $Administrador -Senha $senhaAdmin -Banco "pets_db" -Comando "SELECT COUNT(*) FROM Usuarios;"
-        if ([int]"$quantidade".Trim() -gt 0) {
+        if ([int]"$quantidade".Trim() -gt 0 -and -not (Test-SomenteSemente -Usuario $Administrador -Senha $senhaAdmin)) {
             Write-Error "O banco pets_db ja tem usuarios. Nenhum registro foi substituido."
             exit 1
         }
@@ -276,9 +284,13 @@ finally {
 
 try {
     $quantidadeFinal = Invoke-Mysql -Exe $mysql -Usuario "app_pets" -Senha $senhaApp -Banco "pets_db" -Comando "SELECT COUNT(*) FROM Usuarios;"
-    if ([int]"$quantidadeFinal".Trim() -gt 0) {
+    $somenteSemente = [int]"$quantidadeFinal".Trim() -gt 0 -and (Test-SomenteSemente -Usuario "app_pets" -Senha $senhaApp)
+    if ([int]"$quantidadeFinal".Trim() -gt 0 -and -not $somenteSemente) {
         Write-Error "As tabelas ja tinham usuarios. A importacao foi cancelada."
         exit 1
+    }
+    if ($somenteSemente) {
+        Invoke-Mysql -Exe $mysql -Usuario "app_pets" -Senha $senhaApp -Banco "pets_db" -Comando "DELETE FROM SolicitacoesAdocao; DELETE FROM Depoimentos; DELETE FROM Pets; DELETE FROM Usuarios;" | Out-Null
     }
     if ($Porta -eq 3309) { throw "Porta 3309 bloqueada." }
     $utf8 = New-Object System.Text.UTF8Encoding $false

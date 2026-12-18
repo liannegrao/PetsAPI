@@ -1,15 +1,15 @@
 # PetsAPI
 
-API ASP.NET Core do ThunderPets (`net10.0`). O repositório GitHub desta API é [liannegrao/PetsAPI](https://github.com/liannegrao/PetsAPI). A versão para testar em outro computador está na branch `cursor/mysql-exclusivo-dados-teste`. A branch `master` e o deploy do Render não são alterados por essa versão. Não coloque senhas reais, hashes originais nem o `usuarios.json` neste repositório.
+API ASP.NET Core do ThunderPets (`net10.0`). O repositório GitHub desta API é [liannegrao/PetsAPI](https://github.com/liannegrao/PetsAPI). A branch `master` usa somente MySQL. O Render só conecta no MySQL depois que a connection string for colada no painel. Não coloque senhas reais, hashes originais nem o `usuarios.json` neste repositório.
 
 ## Instalar em outro computador
 
 O banco é somente MySQL. O GitHub não traz as pessoas nem os hashes. Quem for restaurar recebe, por fora do Git, os quatro arquivos originais: `usuarios.json`, `pets.json`, `solicitacoesadocao.json` e `depoimentos.json`. Eles têm 7 usuários, 15 animais, 5 solicitações, os mesmos IDs, perfis, status, relacionamentos e hashes. `depoimentos.json` pode estar vazio.
 
-1. Clone a branch de teste:
+1. Clone a branch `master`:
 
 ```powershell
-git clone -b cursor/mysql-exclusivo-dados-teste https://github.com/liannegrao/PetsAPI.git
+git clone https://github.com/liannegrao/PetsAPI.git
 cd PetsAPI
 ```
 
@@ -20,6 +20,8 @@ powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1 -PastaDados 
 ```
 
 3. Abra `PetsAPI.slnx` no Visual Studio e inicie com F5 no perfil `https`. A API fica em `https://localhost:7032` e `http://localhost:5007`. O Swagger abre em `https://localhost:7032/swagger`. O login usa o e-mail e a senha originais de cada pessoa. Essas senhas não estão no repositório.
+
+Em um MySQL novo e vazio, `Update-Database` (ou `dotnet ef database update`) aplica `InitialCreate` e depois `SeedDadosIniciais`. As tabelas nascem com 7 usuários, 15 animais, 5 solicitações e nenhum depoimento, com os IDs, status, características e datas dos registros originais. Os usuários publicados no repositório usam nome e e-mail de exemplo. A senha desses usuários é `ThunderPets-Seed-2026`. Para entrar, use uma conta ativa: `mediador3@exemplo.local`, `adotante5@exemplo.local` ou `doador6@exemplo.local`. Não execute esse `Update-Database` no banco do SENAI, porta `3309`: esses IDs já existem e o `INSERT` conflitaria com a chave primária. O script acima, em um computador novo, substitui só essa semente de exemplo pelos quatro JSON originais.
 
 A senha do usuário MySQL `app_pets`, só neste computador novo, é `PetsTeste-2026`. A chave JWT fica apenas nos user-secrets locais.
 
@@ -119,7 +121,7 @@ No Render, confira:
 | `Database__Provider` | `MySql` |
 | `ConnectionStrings__ConexaoBanco` | a connection string MySQL, colada no painel |
 
-O `render.yaml` deixa `Database__Provider` como `MySql`. A connection string continua em branco no repositório. A API não cria nem apaga tabelas ao iniciar.
+O `render.yaml` deixa `Database__Provider` como `MySql`. A connection string continua em branco no repositório. A API não cria nem apaga tabelas ao iniciar, então `SeedDadosIniciais` não roda no deploy. Essa migration só deve ser aplicada em um MySQL vazio. Em um banco que já tenha os mesmos IDs, o `INSERT` conflita com a chave primária.
 
 ## Fotos
 

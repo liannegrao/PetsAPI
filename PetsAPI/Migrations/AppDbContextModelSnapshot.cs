@@ -73,6 +73,7 @@ namespace PetsAPI.Migrations
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<bool>("Adotado")
+                        .IsConcurrencyToken()
                         .HasColumnType("tinyint(1)");
 
                     b.Property<string>("BeneficioEmocional")
@@ -150,6 +151,7 @@ namespace PetsAPI.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("varchar(30)");
@@ -165,6 +167,325 @@ namespace PetsAPI.Migrations
                     b.HasIndex("DoadorId");
 
                     b.ToTable("Pets");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Adotado = true,
+                            CaracteristicasPositivas = "Dócil",
+                            Castrado = false,
+                            DataCadastro = new DateTime(2026, 12, 11, 16, 9, 46, 426, DateTimeKind.Unspecified).AddTicks(5670),
+                            Descricao = "Teste filtros adoção",
+                            DoadorId = 6,
+                            Energia = "baixo",
+                            Especie = "cachorro",
+                            FotoUrl = "https://localhost:7032/api/Pets/imagens/02effe7040844c309e873f0d4e4b238f.jpg",
+                            IdadeMeses = 24,
+                            Localizacao = "Porto Alegre",
+                            Nome = "Thor Filtro Teste",
+                            Personalidade = "Calmo",
+                            Porte = "pequeno",
+                            Raca = "Dachshund",
+                            Status = "adotado",
+                            Vacinado = true,
+                            Vermifugado = true
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Adotado = true,
+                            Castrado = true,
+                            DataCadastro = new DateTime(2026, 12, 11, 17, 3, 39, 538, DateTimeKind.Unspecified).AddTicks(1000),
+                            Descricao = "Ela é ativa e apegada",
+                            DoadorId = 6,
+                            Energia = "medio",
+                            Especie = "gato",
+                            FotoUrl = "https://localhost:7032/api/Pets/imagens/760e331556514c8f9c9ae4fa2e31343d.webp",
+                            IdadeMeses = 14,
+                            Localizacao = "Salvador",
+                            NecessidadesEspeciais = "Nenhuma",
+                            Nome = "Milica",
+                            Personalidade = "Brincalhão, Dócil, Ativo, Fiel",
+                            Porte = "medio",
+                            Raca = "Laranja",
+                            Status = "adotado",
+                            Vacinado = true,
+                            Vermifugado = true
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Adotado = true,
+                            Castrado = false,
+                            DataCadastro = new DateTime(2026, 12, 11, 17, 32, 40, 253, DateTimeKind.Unspecified).AddTicks(1310),
+                            Descricao = "Cao cadastrado para o fluxo de adocao. Aguarda aprovacao do mediador.",
+                            DoadorId = 6,
+                            Energia = "alto",
+                            Especie = "cachorro",
+                            FotoUrl = "https://localhost:7032/api/Pets/imagens/22104cc1229b4786a2a896c2508fd949.jpg",
+                            IdadeMeses = 36,
+                            Localizacao = "Sao Paulo",
+                            Nome = "Nina Adocao Teste",
+                            Personalidade = "Brincalhao, sociavel e ativo",
+                            Porte = "medio",
+                            Raca = "Welsh Corgi Pembroke",
+                            Status = "adotado",
+                            Vacinado = false,
+                            Vermifugado = false
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Adotado = true,
+                            Castrado = false,
+                            DataCadastro = new DateTime(2026, 12, 14, 13, 26, 48, 501, DateTimeKind.Unspecified).AddTicks(420),
+                            Descricao = "Adoravel e com energia de sobra",
+                            DoadorId = 6,
+                            Energia = "alto",
+                            Especie = "cachorro",
+                            FotoUrl = "https://localhost:7032/api/Pets/imagens/9716356e31f444dcab072758a87f33d7.webp",
+                            IdadeMeses = 3,
+                            Localizacao = "Simões Filhos",
+                            Nome = "Marcelinho",
+                            Personalidade = "Eletrico",
+                            Porte = "pequeno",
+                            Raca = "Dogman",
+                            Status = "adotado",
+                            Vacinado = false,
+                            Vermifugado = false
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Adotado = false,
+                            Castrado = false,
+                            DataCadastro = new DateTime(2026, 12, 15, 11, 29, 28, 341, DateTimeKind.Unspecified).AddTicks(8060),
+                            Descricao = "Brincalhão e humilde",
+                            DoadorId = 6,
+                            Energia = "baixo",
+                            Especie = "cachorro",
+                            FotoUrl = "https://localhost:7032/api/Pets/imagens/6cca37d601484795b2917529457f7d3f.jpg",
+                            IdadeMeses = 2,
+                            Localizacao = "Mato-Grosso",
+                            Nome = "Cacau",
+                            Personalidade = "Amoroso",
+                            Porte = "pequeno",
+                            Raca = "Pastor Alemão",
+                            Status = "disponivel",
+                            Vacinado = false,
+                            Vermifugado = false
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Adotado = false,
+                            Castrado = false,
+                            Cuidados = "tp-catalogo:cachorro:MKcOaZZgKR",
+                            DataCadastro = new DateTime(2026, 12, 15, 14, 8, 39, 484, DateTimeKind.Unspecified).AddTicks(1160),
+                            Descricao = "Expectativa de vida da raça: 12-15.",
+                            DoadorId = 6,
+                            Energia = "medio",
+                            Especie = "cachorro",
+                            FotoUrl = "https://cdn4.thedogapi.com/optimized/MKcOaZZgKR.jpg",
+                            IdadeMeses = 0,
+                            Nome = "East Siberian Laika",
+                            Personalidade = "independente, alerta, inteligente, corajoso, leal, focado no trabalho",
+                            Porte = "medio",
+                            Raca = "East Siberian Laika",
+                            Status = "disponivel",
+                            Vacinado = false,
+                            Vermifugado = false
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Adotado = false,
+                            Castrado = false,
+                            Cuidados = "tp-catalogo:cachorro:CquQ40nBBE",
+                            DataCadastro = new DateTime(2026, 12, 15, 14, 8, 39, 484, DateTimeKind.Unspecified).AddTicks(1130),
+                            Descricao = "",
+                            DoadorId = 6,
+                            Energia = "medio",
+                            Especie = "cachorro",
+                            FotoUrl = "https://cdn4.thedogapi.com/optimized/CquQ40nBBE.jpg",
+                            IdadeMeses = 0,
+                            Nome = "Alpine Mastiff",
+                            Personalidade = "unknown - breed extinct since mid-1800s",
+                            Porte = "medio",
+                            Raca = "Alpine Mastiff",
+                            Status = "disponivel",
+                            Vacinado = false,
+                            Vermifugado = false
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Adotado = true,
+                            Castrado = false,
+                            Cuidados = "tp-catalogo:cachorro:GZbsnFkqD",
+                            DataCadastro = new DateTime(2026, 12, 15, 14, 9, 36, 541, DateTimeKind.Unspecified).AddTicks(9890),
+                            Descricao = "",
+                            DoadorId = 6,
+                            Energia = "medio",
+                            Especie = "cachorro",
+                            FotoUrl = "https://cdn2.thedogapi.com/images/GZbsnFkqD.jpg",
+                            IdadeMeses = 0,
+                            Nome = "Shiba Inu",
+                            Personalidade = "alerta, confiante, inteligente, independente, leal, corajoso",
+                            Porte = "medio",
+                            Raca = "Shiba Inu",
+                            Status = "adotado",
+                            Vacinado = false,
+                            Vermifugado = false
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Adotado = false,
+                            Castrado = false,
+                            Cuidados = "tp-catalogo:cachorro:BtMPhXN9d",
+                            DataCadastro = new DateTime(2026, 12, 15, 14, 9, 39, 84, DateTimeKind.Unspecified).AddTicks(5640),
+                            Descricao = "Expectativa de vida da raça: 12-13.",
+                            DoadorId = 6,
+                            Energia = "medio",
+                            Especie = "cachorro",
+                            FotoUrl = "https://cdn2.thedogapi.com/images/BtMPhXN9d.jpg",
+                            IdadeMeses = 0,
+                            Nome = "Bull Terrier",
+                            Personalidade = "brincalhão, corajoso, enérgico, leal, travesso",
+                            Porte = "medio",
+                            Raca = "Bull Terrier",
+                            Status = "disponivel",
+                            Vacinado = false,
+                            Vermifugado = false
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Adotado = false,
+                            Castrado = false,
+                            Cuidados = "tp-catalogo:cachorro:jwJk8jyWx5",
+                            DataCadastro = new DateTime(2026, 12, 15, 14, 9, 39, 636, DateTimeKind.Unspecified).AddTicks(1140),
+                            Descricao = "Expectativa de vida da raça: 12-14.",
+                            DoadorId = 6,
+                            Energia = "medio",
+                            Especie = "cachorro",
+                            FotoUrl = "https://cdn4.thedogapi.com/optimized/jwJk8jyWx5.jpg",
+                            IdadeMeses = 0,
+                            Nome = "Braque Saint-Germain",
+                            Personalidade = "gentil, inteligente, afetuoso, gosta de agradar, leal",
+                            Porte = "medio",
+                            Raca = "Braque Saint-Germain",
+                            Status = "disponivel",
+                            Vacinado = false,
+                            Vermifugado = false
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Adotado = false,
+                            Castrado = false,
+                            Cuidados = "tp-catalogo:cachorro:61HAAlrXzC",
+                            DataCadastro = new DateTime(2026, 12, 15, 14, 9, 41, 596, DateTimeKind.Unspecified).AddTicks(4300),
+                            Descricao = "",
+                            DoadorId = 6,
+                            Energia = "medio",
+                            Especie = "cachorro",
+                            FotoUrl = "https://cdn4.thedogapi.com/optimized/61HAAlrXzC.jpg",
+                            IdadeMeses = 0,
+                            Nome = "Manchester Terrier",
+                            Personalidade = "alerta, inteligente, leal, enérgico, spirited, independente",
+                            Porte = "medio",
+                            Raca = "Manchester Terrier",
+                            Status = "disponivel",
+                            Vacinado = false,
+                            Vermifugado = false
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Adotado = false,
+                            Castrado = false,
+                            Cuidados = "tp-catalogo:cachorro:HkC31gcNm",
+                            DataCadastro = new DateTime(2026, 12, 15, 14, 9, 43, 430, DateTimeKind.Unspecified).AddTicks(8780),
+                            Descricao = "Expectativa de vida da raça: 12-16.",
+                            DoadorId = 6,
+                            Energia = "medio",
+                            Especie = "cachorro",
+                            FotoUrl = "https://cdn2.thedogapi.com/images/HkC31gcNm_1280.png",
+                            IdadeMeses = 0,
+                            Nome = "American Pit Bull Terrier",
+                            Personalidade = "confiante, inteligente, leal, afetuoso, gosta de agradar, enérgico",
+                            Porte = "medio",
+                            Raca = "American Pit Bull Terrier",
+                            Status = "disponivel",
+                            Vacinado = false,
+                            Vermifugado = false
+                        },
+                        new
+                        {
+                            Id = 23,
+                            Adotado = false,
+                            Castrado = false,
+                            Cuidados = "tp-catalogo:cachorro:ihTQ9wvul",
+                            DataCadastro = new DateTime(2026, 12, 15, 14, 9, 44, 93, DateTimeKind.Unspecified).AddTicks(3800),
+                            Descricao = "Expectativa de vida da raça: 8-10.",
+                            DoadorId = 6,
+                            Energia = "medio",
+                            Especie = "cachorro",
+                            FotoUrl = "https://cdn2.thedogapi.com/images/ihTQ9wvul.jpg",
+                            IdadeMeses = 0,
+                            Nome = "Saint Bernard",
+                            Personalidade = "gentil, amigável, calmo, paciente, leal, protetor",
+                            Porte = "medio",
+                            Raca = "Saint Bernard",
+                            Status = "disponivel",
+                            Vacinado = false,
+                            Vermifugado = false
+                        },
+                        new
+                        {
+                            Id = 24,
+                            Adotado = false,
+                            Castrado = false,
+                            Cuidados = "tp-catalogo:gato:5txKBK89Y",
+                            DataCadastro = new DateTime(2026, 12, 16, 11, 59, 57, 556, DateTimeKind.Unspecified).AddTicks(8350),
+                            Descricao = "Expectativa de vida da raça: 11-14.",
+                            DoadorId = 6,
+                            Energia = "medio",
+                            Especie = "gato",
+                            FotoUrl = "https://cdn2.thecatapi.com/images/5txKBK89Y.jpg",
+                            IdadeMeses = 0,
+                            Nome = "Scottish Fold",
+                            Personalidade = "afetuoso, inteligente, leal, brincalhão, sociável, doce, carinhoso, gentil",
+                            Porte = "medio",
+                            Raca = "Scottish Fold",
+                            Status = "disponivel",
+                            Vacinado = false,
+                            Vermifugado = false
+                        },
+                        new
+                        {
+                            Id = 25,
+                            Adotado = false,
+                            Castrado = false,
+                            Cuidados = "tp-catalogo:gato:-ZBBqoWNQ",
+                            DataCadastro = new DateTime(2026, 12, 16, 11, 59, 58, 703, DateTimeKind.Unspecified).AddTicks(5870),
+                            Descricao = "Expectativa de vida da raça: 14-16.",
+                            DoadorId = 6,
+                            Energia = "medio",
+                            Especie = "gato",
+                            FotoUrl = "https://cdn2.thecatapi.com/images/-ZBBqoWNQ.jpg",
+                            IdadeMeses = 0,
+                            Nome = "Norwegian Forest Cat",
+                            Personalidade = "doce, ativo, inteligente, sociável, brincalhão, vivaz, curioso, independente",
+                            Porte = "medio",
+                            Raca = "Norwegian Forest Cat",
+                            Status = "disponivel",
+                            Vacinado = false,
+                            Vermifugado = false
+                        });
                 });
 
             modelBuilder.Entity("PetsAPI.Models.SolicitacaoAdocao", b =>
@@ -199,6 +520,7 @@ namespace PetsAPI.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("varchar(30)");
@@ -212,6 +534,63 @@ namespace PetsAPI.Migrations
                     b.HasIndex("PetId");
 
                     b.ToTable("SolicitacoesAdocao");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            AdotanteId = 5,
+                            DataAvaliacao = new DateTime(2026, 12, 11, 16, 53, 10, 351, DateTimeKind.Unspecified).AddTicks(8210),
+                            DataSolicitacao = new DateTime(2026, 12, 11, 16, 52, 25, 425, DateTimeKind.Unspecified).AddTicks(3620),
+                            MediadorId = 3,
+                            Motivacao = "Solicitação de adoção via Painel Adotante",
+                            PetId = 1,
+                            Status = "aprovada"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            AdotanteId = 5,
+                            DataAvaliacao = new DateTime(2026, 12, 11, 17, 7, 41, 102, DateTimeKind.Unspecified).AddTicks(2640),
+                            DataSolicitacao = new DateTime(2026, 12, 11, 17, 7, 20, 589, DateTimeKind.Unspecified).AddTicks(5040),
+                            MediadorId = 3,
+                            Motivacao = "Solicitação de adoção via Painel Adotante",
+                            PetId = 2,
+                            Status = "aprovada"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            AdotanteId = 5,
+                            DataAvaliacao = new DateTime(2026, 12, 11, 18, 25, 48, 429, DateTimeKind.Unspecified).AddTicks(1830),
+                            DataSolicitacao = new DateTime(2026, 12, 11, 18, 18, 49, 102, DateTimeKind.Unspecified).AddTicks(8960),
+                            MediadorId = 3,
+                            Motivacao = "Solicitação de adoção via Painel Adotante",
+                            PetId = 3,
+                            Status = "aprovada"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            AdotanteId = 5,
+                            DataAvaliacao = new DateTime(2026, 12, 14, 13, 30, 28, 635, DateTimeKind.Unspecified).AddTicks(9270),
+                            DataSolicitacao = new DateTime(2026, 12, 14, 13, 30, 1, 139, DateTimeKind.Unspecified).AddTicks(5290),
+                            MediadorId = 3,
+                            Motivacao = "Pois ira me fazer feliz",
+                            PetId = 4,
+                            Status = "aprovada"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            AdotanteId = 5,
+                            DataAvaliacao = new DateTime(2026, 12, 16, 12, 2, 27, 525, DateTimeKind.Unspecified).AddTicks(3560),
+                            DataSolicitacao = new DateTime(2026, 12, 16, 12, 1, 29, 342, DateTimeKind.Unspecified).AddTicks(4500),
+                            MediadorId = 3,
+                            Motivacao = "por que eu me sinto solitaio e preciso de companhia",
+                            PetId = 18,
+                            Status = "aprovada"
+                        });
                 });
 
             modelBuilder.Entity("PetsAPI.Models.Usuario", b =>
@@ -261,6 +640,78 @@ namespace PetsAPI.Migrations
                         .IsUnique();
 
                     b.ToTable("Usuarios");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Ativo = false,
+                            DataCadastro = new DateTime(2026, 12, 7, 18, 29, 10, 397, DateTimeKind.Unspecified).AddTicks(9300),
+                            Email = "adotante1@exemplo.local",
+                            Nome = "Adotante 1",
+                            Perfil = "adotante",
+                            SenhaHash = "AQAAAAIAAYagAAAAEIcaKnsiLzn19deZK5iwcXkajDJbtOcmijXsGeppgz1PkC2la9v7bmqqkY1WC6l3Aw=="
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Ativo = false,
+                            DataCadastro = new DateTime(2026, 12, 10, 17, 48, 25, 999, DateTimeKind.Unspecified).AddTicks(6750),
+                            Email = "adotante2@exemplo.local",
+                            Nome = "Adotante 2",
+                            Perfil = "adotante",
+                            SenhaHash = "AQAAAAIAAYagAAAAEIcaKnsiLzn19deZK5iwcXkajDJbtOcmijXsGeppgz1PkC2la9v7bmqqkY1WC6l3Aw=="
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Ativo = true,
+                            DataCadastro = new DateTime(2026, 12, 10, 19, 3, 7, 68, DateTimeKind.Unspecified).AddTicks(3930),
+                            Email = "mediador3@exemplo.local",
+                            Nome = "Mediador 3",
+                            Perfil = "mediador",
+                            SenhaHash = "AQAAAAIAAYagAAAAEIcaKnsiLzn19deZK5iwcXkajDJbtOcmijXsGeppgz1PkC2la9v7bmqqkY1WC6l3Aw=="
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Ativo = false,
+                            DataCadastro = new DateTime(2026, 12, 10, 19, 22, 55, 414, DateTimeKind.Unspecified).AddTicks(3490),
+                            Email = "adotante4@exemplo.local",
+                            Nome = "Adotante 4",
+                            Perfil = "adotante",
+                            SenhaHash = "AQAAAAIAAYagAAAAEIcaKnsiLzn19deZK5iwcXkajDJbtOcmijXsGeppgz1PkC2la9v7bmqqkY1WC6l3Aw=="
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Ativo = true,
+                            DataCadastro = new DateTime(2026, 12, 10, 20, 3, 39, 703, DateTimeKind.Unspecified).AddTicks(4390),
+                            Email = "adotante5@exemplo.local",
+                            Nome = "Adotante 5",
+                            Perfil = "adotante",
+                            SenhaHash = "AQAAAAIAAYagAAAAEIcaKnsiLzn19deZK5iwcXkajDJbtOcmijXsGeppgz1PkC2la9v7bmqqkY1WC6l3Aw=="
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Ativo = true,
+                            DataCadastro = new DateTime(2026, 12, 11, 16, 9, 4, 222, DateTimeKind.Unspecified).AddTicks(2280),
+                            Email = "doador6@exemplo.local",
+                            Nome = "Doador 6",
+                            Perfil = "doador",
+                            SenhaHash = "AQAAAAIAAYagAAAAEIcaKnsiLzn19deZK5iwcXkajDJbtOcmijXsGeppgz1PkC2la9v7bmqqkY1WC6l3Aw=="
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Ativo = false,
+                            DataCadastro = new DateTime(2026, 12, 15, 12, 37, 19, 661, DateTimeKind.Unspecified).AddTicks(2890),
+                            Email = "adotante7@exemplo.local",
+                            Nome = "Adotante 7",
+                            Perfil = "adotante",
+                            SenhaHash = "AQAAAAIAAYagAAAAEIcaKnsiLzn19deZK5iwcXkajDJbtOcmijXsGeppgz1PkC2la9v7bmqqkY1WC6l3Aw=="
+                        });
                 });
 
             modelBuilder.Entity("PetsAPI.Models.Depoimento", b =>
