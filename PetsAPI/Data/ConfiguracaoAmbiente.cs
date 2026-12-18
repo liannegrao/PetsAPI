@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using MySqlConnector;
@@ -19,13 +20,21 @@ namespace PetsAPI.Data
             var arquivoLocal = Path.Combine(
                 builder.Environment.ContentRootPath,
                 "appsettings.Local.json");
+            var conexaoAtual = builder.Configuration.GetConnectionString("ConexaoBanco");
+            var conexaoAjustada = AjustarPortaSeDemonstracao(conexaoAtual, PortaAberta);
 
             var complementos = CriarComplementos(
-                builder.Configuration.GetConnectionString("ConexaoBanco"),
+                string.IsNullOrWhiteSpace(conexaoAtual) ? null : conexaoAtual,
                 builder.Configuration["Jwt:Chave"],
                 builder.Configuration["Jwt:Issuer"],
                 builder.Configuration["Jwt:Audience"],
                 arquivoLocal);
+
+            if ((string.IsNullOrWhiteSpace(conexaoAtual) || EhConexaoDemonstracao(conexaoAtual))
+                && !string.Equals(conexaoAjustada, conexaoAtual, StringComparison.Ordinal))
+            {
+                complementos["ConnectionStrings:ConexaoBanco"] = conexaoAjustada;
+            }
 
             if (complementos.Count == 0)
             {
@@ -87,6 +96,97 @@ namespace PetsAPI.Data
         public static int Porta(string conexao)
         {
             return (int)new MySqlConnectionStringBuilder(conexao).Port;
+        }
+
+        public static string ConexaoNaPorta(int porta)
+        {
+            return $"Server=127.0.0.1;Port={porta};Database=pets_db;User=app_pets;Password=PetsTeste-2026;Connection Timeout=5";
+        }
+
+        public static bool EhConexaoDemonstracao(string? conexao)
+        {
+            if (string.IsNullOrWhiteSpace(conexao))
+            {
+                return false;
+            }
+
+            var builder = new MySqlConnectionStringBuilder(conexao);
+            return builder.Server == "127.0.0.1"
+                && builder.Database == "pets_db"
+                && builder.UserID == "app_pets"
+                && builder.Password == "PetsTeste-2026"
+                && (builder.Port == 3306 || builder.Port == 3309);
+        }
+
+        public static string AjustarPortaSeDemonstracao(string? conexao, Func<int, bool> portaAberta)
+        {
+            if (!string.IsNullOrWhiteSpace(conexao) && !EhConexaoDemonstracao(conexao))
+            {
+                return conexao;
+            }
+
+            var atual = string.IsNullOrWhiteSpace(conexao) ? 3306 : Porta(conexao);
+            if (portaAberta(atual))
+            {
+                return ConexaoNaPorta(atual);
+            }
+
+            var outra = atual == 3306 ? 3309 : 3306;
+            if (portaAberta(outra))
+            {
+                return ConexaoNaPorta(outra);
+            }
+
+            return ConexaoNaPorta(atual);
+        }
+
+        public static bool PortaAberta(int porta)
+        {
+            try
+            {
+                using var cliente = new TcpClient();
+                var conexao = cliente.ConnectAsync("127.0.0.1", porta);
+                if (!conexao.Wait(TimeSpan.FromMilliseconds(400)))
+                {
+                    return false;
+                }
+
+                return cliente.Connected;
+            }
+            catch (SocketException)
+            {
+                return false;
+            }
+            catch (TimeoutException)
+            {
+                return false;
+            }
+        }
+
+        public static bool BancoTemRegistros(string conexao)
+        {
+            try
+            {
+                using var banco = new MySqlConnection(conexao);
+                banco.Open();
+                using var comando = banco.CreateCommand();
+                comando.CommandText = """
+                    SELECT COUNT(*)
+                    FROM information_schema.tables
+                    WHERE table_schema = DATABASE() AND table_name = 'Usuarios'
+                    """;
+                if (Convert.ToInt32(comando.ExecuteScalar()) == 0)
+                {
+                    return false;
+                }
+
+                comando.CommandText = "SELECT COUNT(*) FROM Usuarios";
+                return Convert.ToInt32(comando.ExecuteScalar()) > 0;
+            }
+            catch (MySqlException)
+            {
+                return false;
+            }
         }
 
         private static string LerOuCriarChaveLocal(string caminho)

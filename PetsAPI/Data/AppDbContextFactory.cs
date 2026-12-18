@@ -23,10 +23,10 @@ namespace PetsAPI.Data
                 conexao = ConfiguracaoAmbiente.ConexaoDemonstracao;
             }
 
-            if (ConfiguracaoAmbiente.Porta(conexao) == 3309)
+            if (ConfiguracaoAmbiente.BancoTemRegistros(conexao))
             {
                 throw new InvalidOperationException(
-                    "A porta 3309 aponta para o banco existente. O Update-Database não altera esse banco.");
+                    "O banco pets_db já possui registros. Nenhuma migration foi aplicada e nenhum dado foi alterado.");
             }
 
             var options = new DbContextOptionsBuilder<AppDbContext>();

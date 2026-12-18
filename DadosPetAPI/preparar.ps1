@@ -1,18 +1,39 @@
-# Prepara um MySQL novo na porta 3306 e aplica a migration SeedDadosIniciais.
+# Prepara o MySQL local nas portas 3306 ou 3309.
+# Se pets_db ja tiver registros, nada e apagado e nenhuma senha e trocada.
+# Um banco vazio recebe as migrations e o HasData.
 # Os JSON originais sao opcionais, via -PastaDados, e nao entram no GitHub.
-# Nao conecta na porta 3309 e nao altera o banco do SENAI CIMATEC.
 
 param(
     [string]$PastaDados = "",
     [string]$Servidor = "127.0.0.1",
-    [int]$Porta = 3306,
+    [int]$Porta = 0,
     [string]$Administrador = "root"
 )
 
 $ErrorActionPreference = "Stop"
 
-if ($Porta -eq 3309) {
-    Write-Error "A porta 3309 e a do SENAI CIMATEC. Este script nao altera esse banco."
+function Porta-Aberta([int]$Numero) {
+    $cliente = New-Object System.Net.Sockets.TcpClient
+    try {
+        $tarefa = $cliente.ConnectAsync($Servidor, $Numero)
+        if (-not $tarefa.Wait(400)) { return $false }
+        return $cliente.Connected
+    }
+    catch { return $false }
+    finally { $cliente.Dispose() }
+}
+
+if ($Porta -eq 0) {
+    if (Porta-Aberta 3309) { $Porta = 3309 }
+    elseif (Porta-Aberta 3306) { $Porta = 3306 }
+    else {
+        Write-Error "Nenhum MySQL respondeu nas portas 3306 e 3309. Nada foi alterado."
+        exit 1
+    }
+}
+
+if ($Porta -ne 3306 -and $Porta -ne 3309) {
+    Write-Error "Selecione a porta 3306 ou 3309. Nada foi alterado."
     exit 1
 }
 
@@ -56,7 +77,7 @@ function Find-Mysql {
 
 function Invoke-Mysql {
     param([string]$Exe, [string]$Usuario, [string]$Senha, [string]$Comando, [string]$Banco)
-    if ($Porta -eq 3309) { throw "Porta 3309 bloqueada." }
+    if ($Porta -ne 3306 -and $Porta -ne 3309) { throw "Porta nao permitida." }
     $env:MYSQL_PWD = $Senha
     try {
         $argumentos = @("--protocol=TCP", "-h", $Servidor, "-P", "$Porta", "-u", $Usuario, "--batch", "--skip-column-names")
@@ -80,7 +101,6 @@ function Test-SomenteSemente {
 }
 
 $sql = $null
-$emailMediador = ""
 if ($importarJson) {
     $arquivos = @(
         "usuarios.json",
@@ -214,14 +234,6 @@ if ($importarJson) {
     [void]$sql.AppendLine(("ALTER TABLE Pets AUTO_INCREMENT = {0};" -f ((@($pets | ForEach-Object { [int]$_["Id"] }) | Measure-Object -Maximum).Maximum + 1)))
     [void]$sql.AppendLine(("ALTER TABLE SolicitacoesAdocao AUTO_INCREMENT = {0};" -f ((@($solicitacoes | ForEach-Object { [int]$_["Id"] }) | Measure-Object -Maximum).Maximum + 1)))
 
-    $mediador = $usuarios | Where-Object { [string]$_["Perfil"] -eq "mediador" -and ("$($_['Ativo'])" -eq "1" -or "$($_['Ativo'])" -eq "True") } | Select-Object -First 1
-    if ($null -ne $mediador) { $emailMediador = [string]$mediador["Email"] }
-}
-
-$segredos = dotnet user-secrets list --project $projeto 2>&1 | Out-String
-if ($segredos -match "Port=3309") {
-    Write-Error "Os user-secrets deste computador apontam para a porta 3309. Nada foi alterado."
-    exit 1
 }
 
 $mysql = Find-Mysql
@@ -230,22 +242,28 @@ $ponteiro = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($senhaAdminSeg
 try { $senhaAdmin = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ponteiro) }
 finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ponteiro) }
 
+$bancoJaTemRegistros = $false
 try {
-    $tabela = Invoke-Mysql -Exe $mysql -Usuario $Administrador -Senha $senhaAdmin -Comando "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'pets_db' AND table_name = 'Usuarios';"
-    if ("$tabela".Trim() -eq "1") {
-        $quantidade = Invoke-Mysql -Exe $mysql -Usuario $Administrador -Senha $senhaAdmin -Banco "pets_db" -Comando "SELECT COUNT(*) FROM Usuarios;"
-        if ([int]"$quantidade".Trim() -gt 0 -and -not (Test-SomenteSemente -Usuario $Administrador -Senha $senhaAdmin)) {
-            Write-Error "O banco pets_db ja tem usuarios. Nenhum registro foi substituido."
-            exit 1
+    $esquema = Invoke-Mysql -Exe $mysql -Usuario $Administrador -Senha $senhaAdmin -Comando "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = 'pets_db';"
+    if ("$esquema".Trim() -eq "1") {
+        $tabela = Invoke-Mysql -Exe $mysql -Usuario $Administrador -Senha $senhaAdmin -Comando "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'pets_db' AND table_name = 'Usuarios';"
+        if ("$tabela".Trim() -eq "1") {
+            $quantidade = Invoke-Mysql -Exe $mysql -Usuario $Administrador -Senha $senhaAdmin -Banco "pets_db" -Comando "SELECT COUNT(*) FROM Usuarios;"
+            if ([int]"$quantidade".Trim() -gt 0) {
+                $bancoJaTemRegistros = $true
+            }
         }
+    }
+
+    if ($bancoJaTemRegistros) {
+        Write-Output "O banco pets_db na porta $Porta ja possui registros. Nenhum dado, usuario ou senha foi alterado."
+        exit 0
     }
 
     Invoke-Mysql -Exe $mysql -Usuario $Administrador -Senha $senhaAdmin -Comando @"
 CREATE DATABASE IF NOT EXISTS pets_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS 'app_pets'@'localhost' IDENTIFIED BY '$senhaApp';
 CREATE USER IF NOT EXISTS 'app_pets'@'127.0.0.1' IDENTIFIED BY '$senhaApp';
-ALTER USER 'app_pets'@'localhost' IDENTIFIED BY '$senhaApp';
-ALTER USER 'app_pets'@'127.0.0.1' IDENTIFIED BY '$senhaApp';
 GRANT ALL PRIVILEGES ON pets_db.* TO 'app_pets'@'localhost';
 GRANT ALL PRIVILEGES ON pets_db.* TO 'app_pets'@'127.0.0.1';
 FLUSH PRIVILEGES;
@@ -255,8 +273,9 @@ finally {
     $senhaAdmin = $null
 }
 
-if ($Porta -eq 3309) { throw "Porta 3309 bloqueada." }
+if ($bancoJaTemRegistros) { exit 0 }
 
+$env:ConnectionStrings__ConexaoBanco = "Server=$Servidor;Port=$Porta;Database=pets_db;User=app_pets;Password=$senhaApp;Connection Timeout=5"
 Push-Location $raiz
 try {
     dotnet ef database update --project $projeto
@@ -268,6 +287,7 @@ try {
 }
 finally {
     Pop-Location
+    Remove-Item Env:ConnectionStrings__ConexaoBanco -ErrorAction SilentlyContinue
 }
 
 if (-not $importarJson) {
@@ -279,21 +299,6 @@ if (-not $importarJson) {
     return
 }
 
-if (-not [string]::IsNullOrWhiteSpace($emailMediador)) {
-    $bytes = New-Object byte[] 48
-    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-    $chaveJwt = [Convert]::ToBase64String($bytes)
-    $conexao = "Server=$Servidor;Port=$Porta;Database=pets_db;User=app_pets;Password=$senhaApp"
-    dotnet user-secrets set "Database:Provider" "MySql" --project $projeto | Out-Null
-    dotnet user-secrets set "ConnectionStrings:ConexaoBanco" $conexao --project $projeto | Out-Null
-    dotnet user-secrets set "Jwt:Chave" $chaveJwt --project $projeto | Out-Null
-    dotnet user-secrets set "Jwt:Issuer" "PetsAPI" --project $projeto | Out-Null
-    dotnet user-secrets set "Jwt:Audience" "ThunderPets" --project $projeto | Out-Null
-    dotnet user-secrets set "Jwt:ExpiracaoMinutos" "60" --project $projeto | Out-Null
-    dotnet user-secrets set "Mediador:EmailAutorizado" $emailMediador --project $projeto | Out-Null
-    dotnet user-secrets set "Mediador:CodigoConvite" "CONVITE-TESTE" --project $projeto | Out-Null
-}
-
 $arquivoSql = Join-Path $PSScriptRoot "importacao-local.sql"
 try {
     $quantidadeFinal = Invoke-Mysql -Exe $mysql -Usuario "app_pets" -Senha $senhaApp -Banco "pets_db" -Comando "SELECT COUNT(*) FROM Usuarios;"
@@ -302,10 +307,9 @@ try {
         Write-Error "As tabelas ja tinham usuarios. A importacao foi cancelada."
         exit 1
     }
-    if ($somenteSemente) {
+    if ($somenteSemente -and -not $bancoJaTemRegistros) {
         Invoke-Mysql -Exe $mysql -Usuario "app_pets" -Senha $senhaApp -Banco "pets_db" -Comando "DELETE FROM SolicitacoesAdocao; DELETE FROM Depoimentos; DELETE FROM Pets; DELETE FROM Usuarios;" | Out-Null
     }
-    if ($Porta -eq 3309) { throw "Porta 3309 bloqueada." }
     $utf8 = New-Object System.Text.UTF8Encoding $false
     [System.IO.File]::WriteAllText($arquivoSql, $sql.ToString(), $utf8)
     $caminhoSql = $arquivoSql.Replace("\", "/")

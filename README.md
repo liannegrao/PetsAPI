@@ -4,9 +4,9 @@ API ASP.NET Core do ThunderPets (`net10.0`). O repositório GitHub desta API é 
 
 ## Instalar em outro computador
 
-O banco é somente MySQL. No Visual Studio, o perfil `https` usa o ambiente Development. Esse ambiente já traz a conexão de demonstração `127.0.0.1`, porta `3306`, banco `pets_db`, usuário `app_pets` e senha `PetsTeste-2026`. Na primeira execução, a API grava uma chave JWT em `PetsAPI/appsettings.Local.json`. Esse arquivo fica fora do Git. Não é preciso criar `secrets.json` nem gerar a chave manualmente.
+O banco é somente MySQL. No Visual Studio, o perfil `https` usa o ambiente Development. Sem `secrets.json`, a conexão de demonstração usa `127.0.0.1`, banco `pets_db`, usuário `app_pets` e senha `PetsTeste-2026`. A porta começa em `3306` e passa para `3309` quando só essa porta responde. Na primeira execução, a API grava uma chave JWT em `PetsAPI/appsettings.Local.json`. Esse arquivo fica fora do Git. Não é preciso criar `secrets.json` nem gerar a chave manualmente.
 
-Se o computador já tiver user-secrets na porta `3309`, essa conexão continua valendo. A API não substitui esse valor e não altera esse banco.
+Uma conexão já configurada não é substituída. Se `pets_db` já tiver registros, dados, usuários e senhas permanecem como estão.
 
 1. Clone a branch `master`:
 
@@ -15,17 +15,18 @@ git clone https://github.com/liannegrao/PetsAPI.git
 cd PetsAPI
 ```
 
-2. Prepare o MySQL novo na porta `3306`. O script pede a senha de administrador, cria `pets_db` e o usuário `app_pets`, e aplica `InitialCreate` junto com `SeedDadosIniciais`. Não usa os JSON e não pede `secrets.json`. Na porta `3309`, ou se os user-secrets já apontarem para ela, ele para sem alterar o banco.
+2. Prepare o MySQL local. O script escolhe a porta `3309` se ela responder e, senão, a `3306`. Também é possível informar `-Porta 3306` ou `-Porta 3309`. Ele pede a senha de administrador. Se `pets_db` estiver vazio, cria o usuário `app_pets` sem trocar senha já existente e aplica `InitialCreate` com `SeedDadosIniciais`. Se o banco já tiver registros, termina sem alterar nada. Não pede `secrets.json` e não apaga o banco.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1
+powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1 -Porta 3309
 ```
 
 3. Abra `PetsAPI.slnx` no Visual Studio e inicie com F5 no perfil `https`. A API fica em `https://localhost:7032` e `http://localhost:5007`. O Swagger abre em `https://localhost:7032/swagger`.
 
-4. A carga inicial tem 7 usuários, 15 animais, 5 solicitações e nenhum depoimento. A senha desses usuários é `ThunderPets-Seed-2026`. Para entrar, use uma conta ativa: `mediador3@exemplo.local`, `adotante5@exemplo.local` ou `doador6@exemplo.local`. O `Update-Database` recusa a porta `3309`, porque esses IDs já existem e o `INSERT` conflitaria com a chave primária.
+4. Em um banco que estava vazio, a carga inicial tem 7 usuários, 15 animais, 5 solicitações e nenhum depoimento. A senha desses usuários é `ThunderPets-Seed-2026`. Para entrar, use uma conta ativa: `mediador3@exemplo.local`, `adotante5@exemplo.local` ou `doador6@exemplo.local`. O `Update-Database` não roda quando `pets_db` já possui registros, na porta `3306` ou na `3309`.
 
-Os quatro JSON originais (`usuarios.json`, `pets.json`, `solicitacoesadocao.json` e `depoimentos.json`) continuam fora do Git. Quem os tiver pode restaurá-los com `-PastaDados`. Esse caminho também para na porta `3309` e quando o banco já tem usuários que não sejam a semente de demonstração.
+Os quatro JSON originais (`usuarios.json`, `pets.json`, `solicitacoesadocao.json` e `depoimentos.json`) continuam fora do Git. Quem os tiver pode restaurá-los com `-PastaDados` somente em um banco que ainda não tinha registros.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1 -PastaDados "C:\caminho\dos\json"
