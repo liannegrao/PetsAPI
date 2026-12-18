@@ -13,15 +13,18 @@ namespace PetsAPI.Controllers
     {
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly IArmazenamentoImagem _armazenamento;
+        private readonly IWebHostEnvironment _ambiente;
 
         private const long LimiteFoto = 5 * 1024 * 1024;
 
         public PetImagensController(
             IUsuarioRepository usuarioRepository,
-            IArmazenamentoImagem armazenamento)
+            IArmazenamentoImagem armazenamento,
+            IWebHostEnvironment ambiente)
         {
             _usuarioRepository = usuarioRepository;
             _armazenamento = armazenamento;
+            _ambiente = ambiente;
         }
 
         // =====================================
@@ -167,16 +170,17 @@ namespace PetsAPI.Controllers
                 return NotFound();
             }
 
-            var caminho = _armazenamento.CaminhoLocal(nome);
+            var caminho = _armazenamento.CaminhoLocal(nome)
+                ?? CaminhoPadrao();
 
             if (caminho == null)
             {
                 return NotFound();
             }
 
-            var contentType = Path.GetExtension(nome) switch
+            var contentType = Path.GetExtension(caminho).ToLowerInvariant() switch
             {
-                ".jpg" => "image/jpeg",
+                ".jpg" or ".jpeg" => "image/jpeg",
                 ".png" => "image/png",
                 ".webp" => "image/webp",
                 _ => "application/octet-stream"
@@ -186,6 +190,19 @@ namespace PetsAPI.Controllers
                 "nosniff";
 
             return PhysicalFile(caminho, contentType);
+        }
+
+        private string? CaminhoPadrao()
+        {
+            if (string.IsNullOrWhiteSpace(_ambiente.WebRootPath))
+            {
+                return null;
+            }
+
+            var caminho = Path.Combine(
+                _ambiente.WebRootPath, "img", "cao-gato.jpg");
+
+            return System.IO.File.Exists(caminho) ? caminho : null;
         }
 
         // =====================================

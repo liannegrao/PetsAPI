@@ -667,6 +667,7 @@ const TP = (() => {
     function ligarCatalogo(ids, criarCard) {
         let catalogo = [];
         let carregando = false;
+        let novaTentativa = 0;
 
         function filtrar() {
             const filtro = $(ids.filtro).value;
@@ -680,6 +681,7 @@ const TP = (() => {
 
         async function carregar(silencioso) {
             if (carregando) return;
+            if (silencioso && Date.now() < novaTentativa) return;
 
             const botao = $(ids.botao);
             carregando = true;
@@ -693,9 +695,11 @@ const TP = (() => {
 
             try {
                 const resultado = await buscarCatalogo();
+                novaTentativa = 0;
                 catalogo = resultado.lista;
                 filtrar();
             } catch (erro) {
+                novaTentativa = Date.now() + 60000;
                 if (!silencioso || !catalogo.length) {
                     $(ids.grade).replaceChildren(elemento(
                         "p",

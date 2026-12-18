@@ -66,6 +66,11 @@ namespace PetsAPI.Services
                 return emCache;
             }
 
+            if (DateTime.UtcNow < _falhaCatalogoAte)
+            {
+                return new List<AnimalDTO>();
+            }
+
             await _travaCatalogo.WaitAsync();
 
             try
@@ -75,6 +80,11 @@ namespace PetsAPI.Services
                 if (emCache != null)
                 {
                     return emCache;
+                }
+
+                if (DateTime.UtcNow < _falhaCatalogoAte)
+                {
+                    return new List<AnimalDTO>();
                 }
 
                 try
@@ -88,8 +98,8 @@ namespace PetsAPI.Services
 
                     if (itens.Count == 0)
                     {
-                        throw new HttpRequestException(
-                            "O catálogo externo não retornou animais.");
+                        RegistrarFalhaCatalogo();
+                        return new List<AnimalDTO>();
                     }
 
                     _catalogoEmCache = new CacheCatalogo
@@ -106,11 +116,23 @@ namespace PetsAPI.Services
                 {
                     return CopiarAnimais(_catalogoEmCache!.Itens);
                 }
+                catch (HttpRequestException)
+                {
+                    RegistrarFalhaCatalogo();
+                    return new List<AnimalDTO>();
+                }
             }
             finally
             {
                 _travaCatalogo.Release();
             }
+        }
+
+        private static DateTime _falhaCatalogoAte = DateTime.MinValue;
+
+        private static void RegistrarFalhaCatalogo()
+        {
+            _falhaCatalogoAte = DateTime.UtcNow.AddMinutes(10);
         }
 
         private static readonly SemaphoreSlim _travaCatalogo = new(1, 1);
@@ -207,12 +229,22 @@ namespace PetsAPI.Services
                 return emCache;
             }
 
-            var nomes = await BuscarNomesDeRacasAsync(tipo);
+            List<string> nomes;
+
+            try
+            {
+                nomes = await BuscarNomesDeRacasAsync(tipo);
+            }
+            catch (HttpRequestException)
+            {
+                GuardarRacasEmCache(tipo, new List<string>());
+                return new List<string>();
+            }
 
             if (nomes.Count == 0)
             {
-                throw new HttpRequestException(
-                    $"A API de {tipo} não retornou raças.");
+                GuardarRacasEmCache(tipo, nomes);
+                return nomes;
             }
 
             GuardarRacasEmCache(tipo, nomes);

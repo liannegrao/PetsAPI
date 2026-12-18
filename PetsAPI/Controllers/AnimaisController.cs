@@ -36,6 +36,12 @@ namespace PetsAPI.Controllers
             {
                 var animais = await _service
                     .ObterCatalogoAsync(quantidade);
+
+                if (animais.Count == 0)
+                {
+                    return Ok(await CatalogoDoBancoAsync());
+                }
+
                 var vinculos = await _pets
                     .ObterVinculosCatalogoAsync();
                 var porCodigo = vinculos
@@ -93,11 +99,85 @@ namespace PetsAPI.Controllers
             }
             catch (HttpRequestException)
             {
-                return StatusCode(502, new
+                return Ok(await CatalogoDoBancoAsync());
+            }
+        }
+
+        private async Task<List<CatalogoAnimalDTO>> CatalogoDoBancoAsync()
+        {
+            var pets = await _pets.ObterDisponiveisAsync();
+            var catalogo = new List<CatalogoAnimalDTO>();
+
+            foreach (var pet in pets)
+            {
+                var tipo = pet.Especie?.Trim()
+                    .Equals("gato", StringComparison.OrdinalIgnoreCase) == true
+                    ? "Gato"
+                    : "Cachorro";
+                var idExterno = IdExternoLocal(pet);
+                var codigo = PetService.MontarCodigoCatalogo(tipo, idExterno);
+
+                if (codigo == null)
                 {
-                    mensagem = "Falha ao buscar o catálogo."
+                    continue;
+                }
+
+                catalogo.Add(new CatalogoAnimalDTO
+                {
+                    IdExterno = idExterno,
+                    CodigoCatalogo = codigo,
+                    Tipo = tipo,
+                    Raca = Texto(pet.Raca),
+                    Imagem = pet.FotoUrl ?? "",
+                    Origem = Texto(pet.Localizacao),
+                    Temperamento = Texto(pet.Personalidade),
+                    ExpectativaVida = "Não informado",
+                    Peso = "Não informado",
+                    PetId = pet.Id,
+                    Adotado = false,
+                    Status = "disponivel"
                 });
             }
+
+            return catalogo;
+        }
+
+        private static string IdExternoLocal(Pet pet)
+        {
+            const string prefixo = "tp-catalogo:";
+            var cuidados = pet.Cuidados?.Trim() ?? "";
+
+            if (cuidados.StartsWith(prefixo, StringComparison.Ordinal))
+            {
+                var partes = cuidados.Split(':', 3);
+                if (partes.Length == 3 &&
+                    !string.IsNullOrWhiteSpace(partes[2]))
+                {
+                    return partes[2];
+                }
+            }
+
+            return "local-" + pet.Id;
+        }
+
+        private async Task<List<string>> RacasDoBancoAsync(string especie)
+        {
+            var pets = await _pets.ObterPorEspecieAsync(especie);
+
+            return pets
+                .Select(pet => pet.Raca?.Trim())
+                .Where(raca => !string.IsNullOrWhiteSpace(raca))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(raca => raca)
+                .Cast<string>()
+                .ToList();
+        }
+
+        private static string Texto(string? valor)
+        {
+            return string.IsNullOrWhiteSpace(valor)
+                ? "Não informado"
+                : valor.Trim();
         }
 
         private static Pet EscolherVinculo(IEnumerable<Pet> pets)
@@ -183,14 +263,17 @@ namespace PetsAPI.Controllers
             try
             {
                 var racas = await _service.ListarRacasAsync(normalizada);
+
+                if (racas.Count == 0)
+                {
+                    racas = await RacasDoBancoAsync(normalizada);
+                }
+
                 return Ok(racas);
             }
             catch (HttpRequestException)
             {
-                return StatusCode(502, new
-                {
-                    mensagem = "Falha ao buscar raças."
-                });
+                return Ok(await RacasDoBancoAsync(normalizada));
             }
         }
     }
