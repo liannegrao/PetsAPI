@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
-using Npgsql;
 
 namespace PetsAPI.Data
 {
@@ -14,13 +13,6 @@ namespace PetsAPI.Data
             {
                 if (erro is MySqlException mysql &&
                     mysql.Number == 1062)
-                {
-                    return true;
-                }
-
-                if (erro is PostgresException postgres &&
-                    postgres.SqlState ==
-                    PostgresErrorCodes.UniqueViolation)
                 {
                     return true;
                 }
@@ -43,17 +35,6 @@ namespace PetsAPI.Data
                 if (erro is MySqlException mysql &&
                     (mysql.Number == 1213 ||
                      mysql.Number == 1205))
-                {
-                    return true;
-                }
-
-                if (erro is PostgresException postgres &&
-                    (postgres.SqlState ==
-                        PostgresErrorCodes.DeadlockDetected ||
-                     postgres.SqlState ==
-                        PostgresErrorCodes.SerializationFailure ||
-                     postgres.SqlState ==
-                        PostgresErrorCodes.LockNotAvailable))
                 {
                     return true;
                 }
