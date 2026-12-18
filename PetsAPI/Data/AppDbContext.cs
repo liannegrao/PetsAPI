@@ -125,6 +125,8 @@ namespace PetsAPI.Data
                 .WithMany()
                 .HasForeignKey(d => d.MediadorId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            DadosIniciais.Aplicar(modelBuilder);
         }
     }
 }

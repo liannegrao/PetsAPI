@@ -1,44 +1,29 @@
 # PetsAPI
 
-API ASP.NET Core do ThunderPets (`net10.0`). O repositório GitHub desta API é [liannegrao/PetsAPI](https://github.com/liannegrao/PetsAPI). A versão para testar em outro computador está na branch `cursor/mysql-exclusivo-dados-teste`. A branch `master` e o deploy do Render não são alterados por essa versão. Não coloque senhas reais, chaves JWT, connection strings nem códigos de convite neste repositório.
+API ASP.NET Core do ThunderPets (`net10.0`). O repositório GitHub desta API é [liannegrao/PetsAPI](https://github.com/liannegrao/PetsAPI). A branch `master` usa somente MySQL. O Render só conecta no MySQL depois que a connection string for colada no painel. Não coloque senhas reais, hashes originais nem o `usuarios.json` neste repositório.
 
 ## Instalar em outro computador
 
-O banco continua sendo somente MySQL. `dados_teste.sql` restaura os animais, as solicitações e os mesmos ids, status e relacionamentos. As contas de acesso desse script são de teste, para o repositório público não levar nomes, e-mails, telefone nem hashes originais. Os dados originais permanecem só no ambiente privado. `depoimentos.json` está vazio, então não há depoimentos para inserir.
+O banco é somente MySQL. O GitHub não traz as pessoas nem os hashes. Quem for restaurar recebe, por fora do Git, os quatro arquivos originais: `usuarios.json`, `pets.json`, `solicitacoesadocao.json` e `depoimentos.json`. Eles têm 7 usuários, 15 animais, 5 solicitações, os mesmos IDs, perfis, status, relacionamentos e hashes. `depoimentos.json` pode estar vazio.
 
-1. Clone o repositório e a branch de teste:
-
-```powershell
-git clone -b cursor/mysql-exclusivo-dados-teste https://github.com/liannegrao/PetsAPI.git
-```
-
-2. Abra `PetsAPI.slnx` no Visual Studio, com o projeto `PetsAPI` e o perfil `https` (`https://localhost:7032` e `http://localhost:5007`).
-3. Configure o MySQL em `127.0.0.1`. Em um computador comum a porta é `3306`. No SENAI CIMATEC o servidor já usado escuta na `3309`. A porta entra só na connection string. Num MySQL novo, troque `TROQUE_A_SENHA` em `DadosPetAPI/configuracao_mysql.sql` e execute o arquivo como administrador. Ele cria o banco `pets_db` e o usuário `app_pets`. Não execute esse arquivo no banco que já tem os dados do ambiente privado.
-4. Configure os user-secrets a partir de `secrets.example.json`. Use a mesma senha escolhida no script. Quem está na porta `3309` troca `Port=3306` por `Port=3309`. Preencha `Jwt:Chave` com um Base64 de pelo menos 32 bytes, `Mediador:EmailAutorizado` com `mediador.teste@thunderpets.local` e um `Mediador:CodigoConvite` escolhido por você. As chaves de Dog API e Cat API ficam vazias até serem necessárias.
+1. Clone a branch `master`:
 
 ```powershell
+git clone https://github.com/liannegrao/PetsAPI.git
 cd PetsAPI
-dotnet user-secrets set "ConnectionStrings:ConexaoBanco" "Server=127.0.0.1;Port=3306;Database=pets_db;User=app_pets;Password=SUA_SENHA"
-dotnet user-secrets set "Jwt:Chave" "SUA_CHAVE_BASE64"
-dotnet user-secrets set "Mediador:EmailAutorizado" "mediador.teste@thunderpets.local"
-dotnet user-secrets set "Mediador:CodigoConvite" "SEU_CONVITE"
 ```
 
-5. Com o `pets_db` ainda vazio, execute a migration `PetsAPI/Migrations/20261204164219_InitialCreate.cs`. Não rode este comando no banco do SENAI CIMATEC.
+2. Coloque os quatro JSON numa pasta local e prepare o MySQL na porta `3306`. O script cria `pets_db`, o usuário `app_pets`, as tabelas e importa esses arquivos sem pedir novo cadastro. Na porta `3309`, ou se os user-secrets já apontarem para ela, ele para. Se `pets_db` já tiver usuários, ele também para, sem substituir registros.
 
 ```powershell
-dotnet tool install --global dotnet-ef --version 9.0.0
-dotnet ef database update --project PetsAPI
+powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1 -PastaDados "C:\caminho\dos\json"
 ```
 
-6. Restaure os dados cadastrados importando `DadosPetAPI/dados_teste.sql` nesse `pets_db`.
-7. Execute e teste a API pelo Swagger. No Visual Studio, inicie com F5 no perfil `https` e abra `https://localhost:7032/swagger`. Confira `GET /health`. Em `POST /api/Auth/login`, entre com uma das contas abaixo. O corpo usa `email` e `password`. Copie o token retornado, clique em Authorize e informe `Bearer` seguido do token. Com o mediador, consulte os animais. Com o adotante, consulte as solicitações. Com o doador, consulte os próprios animais.
+3. Abra `PetsAPI.slnx` no Visual Studio e inicie com F5 no perfil `https`. A API fica em `https://localhost:7032` e `http://localhost:5007`. O Swagger abre em `https://localhost:7032/swagger`. O login usa o e-mail e a senha originais de cada pessoa. Essas senhas não estão no repositório.
 
-| Perfil | E-mail | Senha |
-| --- | --- | --- |
-| Mediador | `mediador.teste@thunderpets.local` | `Mediador-Teste-2026` |
-| Adotante | `adotante.teste@thunderpets.local` | `Adotante-Teste-2026` |
-| Doador | `doador.teste@thunderpets.local` | `Doador-Teste-2026` |
+Em um MySQL novo e vazio, `Update-Database` (ou `dotnet ef database update`) aplica `InitialCreate` e depois `SeedDadosIniciais`. As tabelas nascem com 7 usuários, 15 animais, 5 solicitações e nenhum depoimento, com os IDs, status, características e datas dos registros originais. Os usuários publicados no repositório usam nome e e-mail de exemplo. A senha desses usuários é `ThunderPets-Seed-2026`. Para entrar, use uma conta ativa: `mediador3@exemplo.local`, `adotante5@exemplo.local` ou `doador6@exemplo.local`. Não execute esse `Update-Database` no banco do SENAI, porta `3309`: esses IDs já existem e o `INSERT` conflitaria com a chave primária. O script acima, em um computador novo, substitui só essa semente de exemplo pelos quatro JSON originais.
+
+A senha do usuário MySQL `app_pets`, só neste computador novo, é `PetsTeste-2026`. A chave JWT fica apenas nos user-secrets locais.
 
 Fotos cujo endereço é `https://localhost:7032/api/Pets/imagens/...` só abrem na máquina em que o arquivo foi enviado. As raças do catálogo usam as URLs públicas que já estão nos registros.
 
@@ -136,7 +121,7 @@ No Render, confira:
 | `Database__Provider` | `MySql` |
 | `ConnectionStrings__ConexaoBanco` | a connection string MySQL, colada no painel |
 
-O `render.yaml` deixa `Database__Provider` como `MySql`. A connection string continua em branco no repositório. A API não cria nem apaga tabelas ao iniciar.
+O `render.yaml` deixa `Database__Provider` como `MySql`. A connection string continua em branco no repositório. A API não cria nem apaga tabelas ao iniciar, então `SeedDadosIniciais` não roda no deploy. Essa migration só deve ser aplicada em um MySQL vazio. Em um banco que já tenha os mesmos IDs, o `INSERT` conflita com a chave primária.
 
 ## Fotos
 
