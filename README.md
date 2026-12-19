@@ -4,9 +4,11 @@ API ASP.NET Core do ThunderPets (`net10.0`). O repositório GitHub desta API é 
 
 ## Instalar em outro computador
 
-O banco é somente MySQL. No Visual Studio, o perfil `https` usa o ambiente Development. Sem `secrets.json`, a conexão de demonstração usa `127.0.0.1`, banco `pets_db`, usuário `app_pets` e senha `PetsTeste-2026`. A porta começa em `3306` e passa para `3309` quando só essa porta responde. Na primeira execução, a API grava uma chave JWT em `PetsAPI/appsettings.Local.json`. Esse arquivo fica fora do Git. Não é preciso criar `secrets.json` nem gerar a chave manualmente.
+O banco é somente MySQL, sempre `pets_db`. Não crie outro banco e não mude a porta do servidor MySQL. No computador pessoal a porta usual é `3306`. No laboratório SENAI a porta usual é `3309`. Cada máquina guarda a própria porta, o próprio usuário, a própria senha e as próprias chaves TheDogAPI e TheCatAPI no user-secrets do projeto. Esses valores ficam fora do Git. Não copie senha, chave de API, chave JWT, `usuarios.json` nem `secrets.json` para o repositório, para o `README.md` ou para o `appsettings.json`.
 
-Uma conexão já configurada não é substituída. Se `pets_db` já tiver registros, dados, usuários e senhas permanecem como estão.
+No Visual Studio, o perfil `https` usa o ambiente Development. Nesse ambiente o `WebApplication.CreateBuilder` carrega o user-secrets (`UserSecretsId` no `PetsAPI.csproj`) e esses valores têm prioridade sobre o `appsettings.json`. Na primeira execução, se ainda não houver chave JWT, a API grava uma em `PetsAPI/appsettings.Local.json`. Esse arquivo fica fora do Git.
+
+Se `pets_db` já tiver registros, dados, usuários e senhas permanecem como estão. Não rode migration, `dotnet ef`, `Update-Database` nem `SeedDadosIniciais` em um banco que já tem dados.
 
 1. Clone a branch `master`:
 
@@ -15,16 +17,25 @@ git clone https://github.com/liannegrao/PetsAPI.git
 cd PetsAPI
 ```
 
-2. Prepare o MySQL local. O script escolhe a porta `3309` se ela responder e, senão, a `3306`. Também é possível informar `-Porta 3306` ou `-Porta 3309`. Ele pede a senha de administrador. Se `pets_db` estiver vazio, cria o usuário `app_pets` sem trocar senha já existente e aplica `InitialCreate` com `SeedDadosIniciais`. Se o banco já tiver registros, termina sem alterar nada. Não pede `secrets.json` e não apaga o banco.
+2. Configure esta máquina. O script pergunta a porta `3306` ou `3309` (sugestão padrão: `3306` em computador pessoal), o servidor (`127.0.0.1`), o banco `pets_db`, o usuário e a senha do MySQL, e as chaves da Dog API e da Cat API. A senha e as chaves não aparecem na tela. Também é possível informar `-Porta 3306` ou `-Porta 3309`. O script grava somente o user-secrets local, pode testar se a porta responde e, se `pets_db` já existir, só lê a quantidade de registros. Não altera o MySQL, não cria banco, não aplica migration e não apaga dados.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\configurar.ps1
+powershell -ExecutionPolicy Bypass -File .\configurar.ps1 -Porta 3306
+powershell -ExecutionPolicy Bypass -File .\configurar.ps1 -Porta 3309
+powershell -ExecutionPolicy Bypass -File .\configurar.ps1 -Ajuda
+```
+
+3. Só se `pets_db` ainda estiver vazio nesta máquina, prepare a carga de demonstração. O `preparar.ps1` escolhe a porta `3309` se ela responder e, senão, a `3306`. Também aceita `-Porta 3306` ou `-Porta 3309`. Ele pede a senha de administrador. Se o banco estiver vazio, cria o usuário de demonstração sem trocar senha já existente e aplica `InitialCreate` com `SeedDadosIniciais`. Se `pets_db` já tiver registros, termina sem alterar nada. Não use esse script para apagar ou reimportar um banco que já tem dados.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1
 powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1 -Porta 3309
 ```
 
-3. Abra `PetsAPI.slnx` no Visual Studio e inicie com F5 no perfil `https`. A API fica em `https://localhost:7032` e `http://localhost:5007`. O Swagger abre em `https://localhost:7032/swagger`.
+4. Abra `PetsAPI.slnx` no Visual Studio e inicie com F5 no perfil `https`. A API fica em `https://localhost:7032` e `http://localhost:5007`. O Swagger abre em `https://localhost:7032/swagger`.
 
-4. Em um banco que estava vazio, a carga inicial tem 7 usuários, 15 animais, 5 solicitações e nenhum depoimento. A senha desses usuários é `ThunderPets-Seed-2026`. Para entrar, use uma conta ativa: `mediador3@exemplo.local`, `adotante5@exemplo.local` ou `doador6@exemplo.local`. O mediador da carga inicial permanece. O `Update-Database` não roda quando `pets_db` já possui registros, na porta `3306` ou na `3309`.
+5. Em um banco que estava vazio, a carga inicial tem 7 usuários, 15 animais, 5 solicitações e nenhum depoimento. A senha desses usuários é `ThunderPets-Seed-2026`. Para entrar, use uma conta ativa: `mediador3@exemplo.local`, `adotante5@exemplo.local` ou `doador6@exemplo.local`. O mediador da carga inicial permanece. O `Update-Database` não roda quando `pets_db` já possui registros, na porta `3306` ou na `3309`.
 
 No Development, um mediador novo informa o próprio nome, e-mail e senha em `POST /api/Auth/cadastro`, com `role` `mediador`, `lgpd` verdadeiro e `codigoConvite` `THUNDERPETS-2026`. Não é preciso um e-mail autorizado nem o `secrets.json`. Senha curta, e-mail repetido ou falta de consentimento continuam recusados. No Render, esse código não cria mediador: a produção exige `Mediador__EmailAutorizado` e um `Mediador__CodigoConvite` privado, diferente de `THUNDERPETS-2026`.
 
@@ -38,8 +49,8 @@ Fotos cujo endereço é `https://localhost:7032/api/Pets/imagens/...` só abrem 
 
 ## Rodar no computador
 
-1. MySQL local continua em `127.0.0.1:3309`, banco `pets_db`. Não apague esses dados. Os user-secrets dessa porta têm prioridade sobre a conexão de demonstração da porta `3306`.
-2. Os segredos locais ficam no user-secrets do projeto (`UserSecretsId` no `PetsAPI.csproj`), fora do Git. Não apague esse arquivo.
+1. Use a porta já configurada nesta máquina: `3306` no computador pessoal ou `3309` no SENAI. O banco continua `pets_db`. Não apague esses dados e não mude a porta do MySQL.
+2. Os segredos locais ficam no user-secrets do projeto (`UserSecretsId` no `PetsAPI.csproj`), fora do Git. Não apague esse arquivo. Para gravar de novo a porta, a senha ou as chaves das APIs, rode `.\configurar.ps1`.
 3. Na pasta do projeto web:
 
 ```powershell
@@ -80,7 +91,7 @@ O ASP.NET Core lê a configuração com `__` no lugar de `:`.
 
 O arquivo `.env.example` lista esses nomes e não tem valores. Não commite um `.env` preenchido.
 
-No computador e no Render, `Database__Provider` fica `MySql`. A connection string do user-secrets, neste computador do SENAI CIMATEC, continua em `127.0.0.1`, porta `3309`, banco `pets_db`. Em outro computador a porta usual é `3306`, como em `secrets.example.json`. No Render, cole a connection string MySQL no painel. Sem valores reais:
+No computador e no Render, `Database__Provider` fica `MySql`. A connection string fica no user-secrets de cada máquina: porta `3306` no computador pessoal e porta `3309` no SENAI CIMATEC, sempre em `127.0.0.1` e no banco `pets_db`. No Render, cole a connection string MySQL no painel. Sem valores reais:
 
 ```text
 Server=127.0.0.1;Port=3309;Database=pets_db;User=USUARIO;Password=SENHA
@@ -121,7 +132,7 @@ O arquivo `render.yaml` descreve o mesmo serviço para um Blueprint. Os segredos
 
 ## Banco MySQL
 
-O MySQL local fica em `127.0.0.1:3309`, banco `pets_db`. Não rode `DROP DATABASE`, `EnsureDeleted` nem `dotnet ef database drop`. Não recrie a migration `Migrations/20261204164219_InitialCreate` se ela já estiver em `__efmigrationshistory`.
+O MySQL local fica em `127.0.0.1`, banco `pets_db`, na porta `3306` ou `3309` conforme a máquina. Não rode `DROP DATABASE`, `EnsureDeleted` nem `dotnet ef database drop`. Não recrie a migration `Migrations/20261204164219_InitialCreate` se ela já estiver em `__efmigrationshistory`. Em um banco que já tem registros, não aplique migration.
 
 No Render, confira:
 
