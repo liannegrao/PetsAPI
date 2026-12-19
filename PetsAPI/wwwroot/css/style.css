@@ -858,6 +858,22 @@ input::-ms-clear {
     white-space: nowrap;
 }
 
+.upload-preview {
+    display: block;
+    width: 100%;
+    max-width: 280px;
+    height: 180px;
+    margin-top: 8px;
+    object-fit: cover;
+    border-radius: 14px;
+    background: white;
+    box-shadow: var(--sombra-suave);
+}
+
+.upload-preview[hidden] {
+    display: none;
+}
+
 button, .btn {
     display: inline-flex;
     align-items: center;

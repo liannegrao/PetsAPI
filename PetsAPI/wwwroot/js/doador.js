@@ -65,6 +65,72 @@ function iniciarDoador() {
     const nomeOutraRaca = TP.$("racaOutra");
     const avisoRacas = TP.$("avisoRacas");
 
+    const TIPOS_FOTO = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+    const EXTENSOES_FOTO = [".jpg", ".jpeg", ".png", ".webp"];
+    const LIMITE_FOTO = 5 * 1024 * 1024;
+    const MSG_FOTO_OBRIGATORIA = "Selecione uma foto do animal para continuar.";
+    let previewLocal = "";
+
+    function fotoExistenteValida(pet) {
+        const url = String(pet?.foto_url || pet?.foto || "").trim();
+
+        if (!url) return "";
+        if (url.toLowerCase().includes("thunderpets (4) (1).png")) return "";
+
+        return url;
+    }
+
+    function extensaoArquivo(nome) {
+        const texto = String(nome || "");
+        const ponto = texto.lastIndexOf(".");
+        return ponto >= 0 ? texto.slice(ponto).toLowerCase() : "";
+    }
+
+    function validarArquivoFoto(arquivo) {
+        if (!arquivo) {
+            return { ok: false, mensagem: MSG_FOTO_OBRIGATORIA };
+        }
+
+        const tipo = String(arquivo.type || "").toLowerCase();
+        const extensao = extensaoArquivo(arquivo.name);
+        const tipoAceito = !tipo || TIPOS_FOTO.includes(tipo);
+        const extensaoAceita = EXTENSOES_FOTO.includes(extensao);
+
+        if (!tipoAceito || !extensaoAceita) {
+            return {
+                ok: false,
+                mensagem: "Selecione uma imagem JPG, PNG ou WEBP."
+            };
+        }
+
+        if (arquivo.size > LIMITE_FOTO) {
+            return { ok: false, mensagem: "A foto deve ter ate 5 MB." };
+        }
+
+        return { ok: true };
+    }
+
+    function limparPreviewLocal() {
+        if (!previewLocal) return;
+        URL.revokeObjectURL(previewLocal);
+        previewLocal = "";
+    }
+
+    function mostrarPreview(origem) {
+        const preview = TP.$("previewFoto");
+
+        if (!preview) return;
+
+        if (!origem) {
+            preview.removeAttribute("src");
+            preview.hidden = true;
+            return;
+        }
+
+        preview.src = origem;
+        preview.hidden = false;
+    }
+
     function atualizarNomeFoto() {
         const destino = document.getElementById("nomeFoto");
 
@@ -76,7 +142,32 @@ function iniciarDoador() {
             : "Nenhum arquivo selecionado";
     }
 
-    TP.$("foto").addEventListener("change", atualizarNomeFoto);
+    function atualizarFotoSelecionada() {
+        const arquivo = TP.$("foto").files[0];
+        atualizarNomeFoto();
+        limparPreviewLocal();
+
+        if (!arquivo) {
+            mostrarPreview(fotoExistenteValida(editando));
+            return;
+        }
+
+        const validacao = validarArquivoFoto(arquivo);
+
+        if (!validacao.ok) {
+            TP.$("foto").value = "";
+            atualizarNomeFoto();
+            mostrarPreview(fotoExistenteValida(editando));
+            TP.mensagem(validacao.mensagem, true);
+            return;
+        }
+
+        previewLocal = URL.createObjectURL(arquivo);
+        mostrarPreview(previewLocal);
+        TP.mensagem("");
+    }
+
+    TP.$("foto").addEventListener("change", atualizarFotoSelecionada);
 
     function normalizarEnergia(energia) {
         const mapa = {
@@ -459,7 +550,9 @@ function iniciarDoador() {
         geracao += 1;
         editando = null;
         form.reset();
+        limparPreviewLocal();
         atualizarNomeFoto();
+        mostrarPreview("");
         TP.$("tituloFormulario").textContent = "Cadastrar animal";
         TP.$("cancelarEdicao").hidden = true;
         confirmarRaca("");
@@ -490,7 +583,9 @@ function iniciarDoador() {
             normalizarEnergia(pet.energia);
 
         TP.$("foto").value = "";
+        limparPreviewLocal();
         atualizarNomeFoto();
+        mostrarPreview(fotoExistenteValida(pet));
         TP.$("tituloFormulario").textContent = "Editar " + pet.nome;
         TP.$("cancelarEdicao").hidden = false;
         form.scrollIntoView({ behavior: "smooth" });
@@ -547,15 +642,13 @@ function iniciarDoador() {
     TP.formulario("petForm", async dados => {
         const arquivo = TP.$("foto").files[0];
 
-        let fotoUrl = editando?.foto_url || editando?.foto || "";
+        let fotoUrl = fotoExistenteValida(editando);
 
         if (arquivo) {
-            if (!["image/jpeg", "image/png", "image/webp"].includes(arquivo.type)) {
-                throw new Error("Selecione uma imagem JPG, PNG ou WEBP.");
-            }
+            const validacao = validarArquivoFoto(arquivo);
 
-            if (arquivo.size > 5 * 1024 * 1024) {
-                throw new Error("A foto deve ter ate 5 MB.");
+            if (!validacao.ok) {
+                throw new Error(validacao.mensagem);
             }
 
             const upload = new FormData();
@@ -570,7 +663,7 @@ function iniciarDoador() {
         }
 
         if (!fotoUrl) {
-            throw new Error("Adicione uma foto do animal.");
+            throw new Error(MSG_FOTO_OBRIGATORIA);
         }
 
         const raca = resolverRaca();

@@ -114,13 +114,15 @@
             <input id="localizacao" name="localizacao" maxlength="255" required placeholder="Ex.: Pituba, Salvador - BA">
 
             <label class="upload">
-                <strong>Foto do animal</strong>
+                <strong>Foto do animal *</strong>
+                <span>A foto é obrigatória para que os adotantes possam visualizar o animal.</span>
                 <span>JPG, PNG ou WEBP, até 5 MB</span>
                 <span class="upload-acao">
                     <span class="upload-botao">Escolher foto</span>
                     <span id="nomeFoto" class="upload-arquivo">Nenhum arquivo selecionado</span>
                 </span>
-                <input id="foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp">
+                <img id="previewFoto" class="upload-preview" alt="Pré-visualização da foto do animal" hidden>
+                <input id="foto" name="foto" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
             </label>
 
             <div class="form-acoes">

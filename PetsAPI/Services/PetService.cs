@@ -156,6 +156,11 @@ namespace PetsAPI.Services
                     "Doador não autorizado.");
             }
 
+            if (codigo == null)
+            {
+                ExigirFoto(dto.FotoUrl);
+            }
+
             var pet = new Pet
             {
                 DoadorId = doadorId,
@@ -200,6 +205,19 @@ namespace PetsAPI.Services
             var adotadoAtual = pet.Adotado;
             var fotoAtual = pet.FotoUrl;
             var antes = CapturarDados(pet);
+
+            if (string.IsNullOrWhiteSpace(dto.FotoUrl) &&
+                FotoInformadaValida(fotoAtual))
+            {
+                dto.FotoUrl = fotoAtual;
+            }
+
+            if (!FotoInformadaValida(dto.FotoUrl) &&
+                !FotoInformadaValida(fotoAtual))
+            {
+                throw new InvalidOperationException(
+                    "Selecione uma foto do animal para continuar.");
+            }
 
             PreencherDados(pet, dto);
             AplicarVinculoCatalogo(
@@ -447,6 +465,32 @@ namespace PetsAPI.Services
         // =====================================
         // PREENCHER OS DADOS DO ANIMAL
         // =====================================
+
+        private static bool FotoInformadaValida(string? url)
+        {
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                return false;
+            }
+
+            try
+            {
+                return !string.IsNullOrWhiteSpace(ValidarFotoUrl(url));
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+        }
+
+        private static void ExigirFoto(string? url)
+        {
+            if (!FotoInformadaValida(url))
+            {
+                throw new InvalidOperationException(
+                    "Selecione uma foto do animal para continuar.");
+            }
+        }
 
         private static string? ValidarFotoUrl(string? url)
         {
