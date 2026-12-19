@@ -39,7 +39,19 @@ powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1 -Porta 3309
 
 No Development, um mediador novo informa o próprio nome, e-mail e senha em `POST /api/Auth/cadastro`, com `role` `mediador`, `lgpd` verdadeiro e `codigoConvite` `THUNDERPETS-2026`. Não é preciso um e-mail autorizado nem o `secrets.json`. Senha curta, e-mail repetido ou falta de consentimento continuam recusados. No Render, esse código não cria mediador: a produção exige `Mediador__EmailAutorizado` e um `Mediador__CodigoConvite` privado, diferente de `THUNDERPETS-2026`.
 
-Os quatro JSON originais (`usuarios.json`, `pets.json`, `solicitacoesadocao.json` e `depoimentos.json`) continuam fora do Git. Quem os tiver pode restaurá-los com `-PastaDados` somente em um banco que ainda não tinha registros.
+Os quatro JSON originais (`usuarios.json`, `pets.json`, `solicitacoesadocao.json` e `depoimentos.json`) continuam fora do Git. O `usuarios.json` nunca deve ser commitado: ele tem nomes, e-mails e hashes.
+
+Depois do clone, de `.\configurar.ps1` e de `Update-Database` (ou de `.\DadosPetAPI\preparar.ps1` em um banco vazio), a carga inicial ainda tem os 7 usuários de demonstração `@exemplo.local`. Para recolocar os 7 usuários originais, rode o importador. Ele lê `ConnectionStrings:ConexaoBanco` no user-secrets desta máquina, então usa a porta `3306` ou `3309` já configurada. Não mude a porta do MySQL.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\importar-dados.ps1
+powershell -ExecutionPolicy Bypass -File .\importar-dados.ps1 -PastaDados "C:\caminho\dos\json"
+powershell -ExecutionPolicy Bypass -File .\importar-dados.ps1 -Ajuda
+```
+
+Sem `-PastaDados`, o script procura `DadosPetAPI\usuarios.json`. Esse arquivo permanece privado e fora do Git. Antes de gravar, o script faz um backup completo de `pets_db` em `Documentos\ThunderPets\backup`, fora do repositório, e valida o dump. A troca dos IDs 1 a 7 ocorre em uma única transação: nomes, e-mails, hashes, telefones, perfis, fotos, datas e `Ativo` voltam a ser os do JSON. Os animais e as solicitações não são apagados. Contas extras, como um cadastro local de ID 8, permanecem. Se os IDs 1 a 7 já forem os usuários originais, nada é reescrito. Se a validação falhar, a transação é desfeita.
+
+Quem ainda tiver os quatro JSON e um banco que nunca recebeu registros também pode usar `-PastaDados` no `preparar.ps1`. Não use esse caminho para reimportar um `pets_db` que já tem dados.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1 -PastaDados "C:\caminho\dos\json"
