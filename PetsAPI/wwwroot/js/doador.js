@@ -581,6 +581,10 @@ function iniciarDoador() {
             throw new Error("Selecione a raça.");
         }
 
+        if (!dados.get("especie")) {
+            throw new Error("Selecione a espécie do animal.");
+        }
+
         if (!dados.get("porte") || !dados.get("energia")) {
             throw new Error("Selecione o porte e a energia.");
         }

@@ -51,11 +51,12 @@
             <div class="form-grid">
                 <div class="campo">
                     <label for="nome">Nome</label>
-                    <input id="nome" name="nome" minlength="2" maxlength="120" required>
+                    <input id="nome" name="nome" minlength="2" maxlength="120" required placeholder="Ex.: Thor">
                 </div>
                 <div class="campo">
                     <label for="especie">Espécie</label>
-                    <select id="especie" name="especie">
+                    <select id="especie" name="especie" required>
+                        <option value="" selected disabled>Selecione a espécie do animal</option>
                         <option value="cachorro">Cachorro</option>
                         <option value="gato">Gato</option>
                     </select>
@@ -64,7 +65,7 @@
                     <label for="racaBusca">Raça</label>
                     <div class="combo-raca">
                         <div class="combo-raca-campo">
-                            <input id="racaBusca" type="text" role="combobox" placeholder="Selecione" required
+                            <input id="racaBusca" type="text" role="combobox" placeholder="Selecione a raça do animal" required
                                    autocomplete="off" autocapitalize="off" spellcheck="false"
                                    aria-autocomplete="list" aria-expanded="false" aria-controls="racaLista"
                                    aria-required="true">
@@ -81,12 +82,12 @@
                 </div>
                 <div class="campo">
                     <label for="idade">Idade em meses</label>
-                    <input id="idade" name="idade" type="number" min="0" max="600">
+                    <input id="idade" name="idade" type="number" min="0" max="600" placeholder="Ex.: 12">
                 </div>
                 <div class="campo">
                     <label for="porte">Porte</label>
                     <select id="porte" name="porte" required>
-                        <option value="" selected>Selecione</option>
+                        <option value="" selected disabled>Selecione o porte do animal</option>
                         <option value="pequeno">Pequeno</option>
                         <option value="medio">Médio</option>
                         <option value="grande">Grande</option>
@@ -95,7 +96,7 @@
                 <div class="campo">
                     <label for="energia">Energia</label>
                     <select id="energia" name="energia" required>
-                        <option value="" selected>Selecione</option>
+                        <option value="" selected disabled>Selecione o nível de energia</option>
                         <option value="baixo">Baixa</option>
                         <option value="medio">Média</option>
                         <option value="alto">Alta</option>
@@ -104,13 +105,13 @@
             </div>
 
             <label for="personalidade">Personalidade</label>
-            <input id="personalidade" name="personalidade" required>
+            <input id="personalidade" name="personalidade" required placeholder="Ex.: Carinhoso, dócil, brincalhão e sociável">
 
             <label for="descricao">Descrição</label>
-            <textarea id="descricao" name="descricao" minlength="20" required></textarea>
+            <textarea id="descricao" name="descricao" minlength="20" required placeholder="Conte um pouco sobre a história do animal, seus hábitos, condições de saúde e cuidados especiais."></textarea>
 
             <label for="localizacao">Localização</label>
-            <input id="localizacao" name="localizacao" maxlength="255" required>
+            <input id="localizacao" name="localizacao" maxlength="255" required placeholder="Ex.: Pituba, Salvador - BA">
 
             <label class="upload">
                 <strong>Foto do animal</strong>
