@@ -13,9 +13,14 @@ function iniciarAdotante() {
             TP.status(pet) === "disponivel"
         ) {
             TP.acoes(item).append(TP.botao("Solicitar adoção", async () => {
-                const motivacao = prompt(
-                    "Por que você gostaria de adotar este animal?"
-                );
+                const motivacao = await TP.pedirTexto({
+                    titulo: "Solicitar adoção",
+                    mensagem: "Conte por que você gostaria de adotar este animal.",
+                    rotulo: "Por que você gostaria de adotar este animal?",
+                    placeholder: "Escreva sua motivação",
+                    confirmar: "Enviar solicitação",
+                    maxLength: 2000
+                });
 
                 if (motivacao === null) return;
 
@@ -96,9 +101,14 @@ function iniciarAdotante() {
 
         if (disponivel) {
             botao.addEventListener("click", async () => {
-                const motivacao = prompt(
-                    "Por que você gostaria de adotar este animal?"
-                );
+                const motivacao = await TP.pedirTexto({
+                    titulo: "Solicitar adoção",
+                    mensagem: "Conte por que você gostaria de adotar este animal.",
+                    rotulo: "Por que você gostaria de adotar este animal?",
+                    placeholder: "Escreva sua motivação",
+                    confirmar: "Enviar solicitação",
+                    maxLength: 2000
+                });
 
                 if (motivacao === null) return;
 

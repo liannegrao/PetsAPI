@@ -1175,6 +1175,177 @@ footer .logo-pets {
     }
 }
 
+body.tp-dialogo-aberto {
+    overflow: hidden;
+}
+
+.tp-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: grid;
+    place-items: center;
+    padding: 20px 16px;
+    background: rgba(12, 35, 64, 0.52);
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+
+.tp-overlay.aberto {
+    opacity: 1;
+}
+
+.tp-dialogo {
+    width: min(520px, 100%);
+    max-height: min(88vh, 720px);
+    overflow: auto;
+    padding: 24px 22px 20px;
+    border: 1px solid var(--borda);
+    border-top: 4px solid var(--tema);
+    border-radius: 22px;
+    background: var(--superficie);
+    box-shadow: var(--sombra);
+    transform: translateY(10px) scale(0.98);
+    transition: transform 0.18s ease;
+}
+
+.tp-overlay.aberto .tp-dialogo {
+    transform: none;
+}
+
+.tp-overlay.irreversivel .tp-dialogo {
+    border-top-color: #dc2626;
+}
+
+.tp-dialogo-cabeca h2 {
+    margin: 0 0 10px;
+    font-size: 1.28rem;
+}
+
+.tp-dialogo-texto {
+    color: var(--texto-suave);
+    font-weight: 700;
+}
+
+.tp-dialogo-campo {
+    margin-top: 8px;
+}
+
+.tp-dialogo-campo textarea {
+    min-height: 120px;
+}
+
+.tp-dialogo-erro {
+    margin-top: 8px;
+    color: var(--perigo);
+    font-weight: 800;
+}
+
+.tp-dialogo-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.tp-avisos {
+    position: fixed;
+    z-index: 90;
+    right: 16px;
+    bottom: 16px;
+    display: grid;
+    gap: 10px;
+    width: min(380px, calc(100% - 32px));
+    pointer-events: none;
+}
+
+.tp-aviso {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: start;
+    padding: 14px 14px 14px 16px;
+    border-radius: 14px;
+    box-shadow: var(--sombra);
+    font-weight: 800;
+    pointer-events: auto;
+    animation: tp-aviso-entrar 0.2s ease;
+}
+
+.tp-aviso-sucesso {
+    background: var(--sucesso-fundo);
+    color: var(--sucesso);
+}
+
+.tp-aviso-erro {
+    background: var(--perigo-fundo);
+    color: var(--perigo);
+}
+
+.tp-aviso-info {
+    background: var(--tema-claro);
+    color: var(--tema-tinta);
+}
+
+.tp-aviso.saindo {
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.tp-aviso-fechar {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    box-shadow: none;
+    font-size: 1.3rem;
+    line-height: 1;
+}
+
+.tp-aviso-fechar:hover,
+.tp-aviso-fechar:focus-visible {
+    background: rgba(255, 255, 255, 0.55);
+    filter: none;
+    transform: none;
+}
+
+@keyframes tp-aviso-entrar {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (max-width: 650px) {
+    .tp-dialogo {
+        padding: 20px 16px 16px;
+        border-radius: 18px;
+    }
+
+    .tp-dialogo-acoes {
+        flex-direction: column-reverse;
+    }
+
+    .tp-dialogo-acoes button {
+        width: 100%;
+    }
+
+    .tp-avisos {
+        right: 12px;
+        bottom: 12px;
+        left: 12px;
+        width: auto;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
@@ -1182,11 +1353,19 @@ footer .logo-pets {
 
     *, *::before, *::after {
         transition: none !important;
+        animation: none !important;
     }
 
     .card:hover,
     button:hover,
     .btn:hover {
+        transform: none;
+    }
+
+    .tp-overlay,
+    .tp-dialogo,
+    .tp-aviso {
+        opacity: 1;
         transform: none;
     }
 }

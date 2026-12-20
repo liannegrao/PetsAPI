@@ -194,11 +194,52 @@ const TP = (() => {
 
     function mensagem(texto, erro = false) {
         const campo = $("mensagem");
+        const conteudo = String(texto || "");
+
+        if (campo) {
+            campo.textContent = "";
+            campo.classList.toggle("erro", false);
+        }
+
+        if (!conteudo) {
+            if (typeof TPUI !== "undefined") TPUI.limparAvisos();
+            return;
+        }
+
+        if (typeof TPUI !== "undefined") {
+            if (erro) TPUI.erro(conteudo);
+            else TPUI.toast(conteudo);
+            return;
+        }
 
         if (!campo) return;
 
-        campo.textContent = texto;
+        campo.textContent = conteudo;
         campo.classList.toggle("erro", erro);
+    }
+
+    function pedirTexto(opcoes) {
+        if (typeof TPUI === "undefined") {
+            throw new Error("A janela de preenchimento nao esta disponivel.");
+        }
+
+        return TPUI.pedirTexto(opcoes);
+    }
+
+    function confirmar(opcoes) {
+        if (typeof TPUI === "undefined") {
+            throw new Error("A janela de confirmacao nao esta disponivel.");
+        }
+
+        return TPUI.confirmar(opcoes);
+    }
+
+    function confirmarIrreversivel(opcoes) {
+        if (typeof TPUI === "undefined") {
+            throw new Error("A janela de confirmacao nao esta disponivel.");
+        }
+
+        return TPUI.confirmarIrreversivel(opcoes);
     }
 
     function elemento(tag, texto, classe) {
@@ -734,7 +775,8 @@ const TP = (() => {
 
     return {
         $, api, sessao, sair, salvarSessao, painel, proteger,
-        mensagem, elemento, card, botao, formulario, renderizar,
+        mensagem, pedirTexto, confirmar, confirmarIrreversivel,
+        elemento, card, botao, formulario, renderizar,
         carregar, status, seloStatus, petCard, animalCard, normalizarUsuario, acoes,
         buscarCatalogo, ligarCatalogo, traduzirTemperamento,
         traduzirOrigem, traduzirExpectativa

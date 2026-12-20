@@ -606,7 +606,13 @@ function iniciarDoador() {
                 TP.acoes(item).append(
                     TP.botao("Editar", () => editar(pet)),
                     TP.botao("Excluir", async () => {
-                        if (!confirm("Excluir " + pet.nome + "?")) return;
+                        const ok = await TP.confirmarIrreversivel({
+                            titulo: "Excluir animal",
+                            mensagem: "Excluir " + pet.nome + "? Esta ação não poderá ser desfeita.",
+                            confirmar: "Excluir"
+                        });
+
+                        if (!ok) return;
 
                         await TP.api("/Pets/" + pet.id, {
                             method: "DELETE"

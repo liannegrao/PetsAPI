@@ -59,7 +59,13 @@ function iniciarMediador(mediador) {
                     usuario.ativo === true
                 ) {
                     TP.acoes(item).append(TP.botao("Desativar", async () => {
-                        if (!confirm("Desativar " + usuario.nome + "?")) return;
+                        const ok = await TP.confirmarIrreversivel({
+                            titulo: "Desativar usuário",
+                            mensagem: "Desativar " + usuario.nome + "? Esta ação impede o acesso da conta.",
+                            confirmar: "Desativar"
+                        });
+
+                        if (!ok) return;
 
                         await TP.api("/Usuarios/" + usuario.id, {
                             method: "DELETE"
@@ -121,16 +127,26 @@ function iniciarMediador(mediador) {
                     "btn-verde"
                 ),
                 TP.botao("Rejeitar", async () => {
-                    if (confirm("Rejeitar este animal?")) {
-                        await avaliar("rejeitado");
-                    }
+                    const ok = await TP.confirmarIrreversivel({
+                        titulo: "Rejeitar animal",
+                        mensagem: "Rejeitar este animal? Ele não ficará disponível para adoção.",
+                        confirmar: "Rejeitar"
+                    });
+
+                    if (ok) await avaliar("rejeitado");
                 }, "btn-vermelho")
             );
         }
 
         if (!adotado) {
             TP.acoes(item).append(TP.botao("Excluir", async () => {
-                if (!confirm("Excluir " + pet.nome + "?")) return;
+                const ok = await TP.confirmarIrreversivel({
+                    titulo: "Excluir animal",
+                    mensagem: "Excluir " + pet.nome + "? Esta ação não poderá ser desfeita.",
+                    confirmar: "Excluir"
+                });
+
+                if (!ok) return;
 
                 await TP.api("/Pets/" + pet.id, {
                     method: "DELETE"
@@ -190,7 +206,21 @@ function iniciarMediador(mediador) {
                 );
 
                 async function avaliar(status) {
-                    if (!confirm("Confirmar avaliacao da solicitacao?")) return;
+                    const rejeitar = status === "rejeitada";
+                    const ok = rejeitar
+                        ? await TP.confirmarIrreversivel({
+                            titulo: "Rejeitar solicitação",
+                            mensagem: "Rejeitar esta solicitação de adoção?",
+                            confirmar: "Rejeitar"
+                        })
+                        : await TP.confirmar({
+                            titulo: "Aprovar adoção",
+                            mensagem: "Confirmar avaliação da solicitação?",
+                            confirmar: "Aprovar adoção",
+                            classeConfirmar: "btn-verde"
+                        });
+
+                    if (!ok) return;
 
                     await TP.api(
                         "/Adocao/" + solicitacao.id + "/avaliar",
