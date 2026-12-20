@@ -37,7 +37,7 @@ powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1 -Porta 3309
 
 5. Em um banco que estava vazio, a carga inicial tem 7 usuários, 15 animais, 5 solicitações e nenhum depoimento. A senha desses usuários é `ThunderPets-Seed-2026`. Para entrar, use uma conta ativa: `mediador3@exemplo.local`, `adotante5@exemplo.local` ou `doador6@exemplo.local`. O mediador da carga inicial permanece. O `Update-Database` não roda quando `pets_db` já possui registros, na porta `3306` ou na `3309`.
 
-No Development, um mediador novo informa o próprio nome, e-mail e senha em `POST /api/Auth/cadastro`, com `role` `mediador`, `lgpd` verdadeiro e `codigoConvite` `THUNDERPETS-2026`. Não é preciso um e-mail autorizado nem o `secrets.json`. Senha curta, e-mail repetido ou falta de consentimento continuam recusados. No Render, esse código não cria mediador: a produção exige `Mediador__EmailAutorizado` e um `Mediador__CodigoConvite` privado, diferente de `THUNDERPETS-2026`.
+Um mediador novo informa o próprio nome, e-mail e senha em `POST /api/Auth/cadastro`, com `role` `mediador`, `lgpd` verdadeiro e o `codigoConvite` configurado no backend. A validação do convite fica só na API: o código vem do user-secrets (`Mediador:CodigoConvite`) no computador e de `Mediador__CodigoConvite` no Render. Qualquer e-mail pode se cadastrar como mediador quando o convite confere. Não grave o código no Git, no `README.md`, no frontend nem no `appsettings.json`. Senha curta, e-mail repetido, convite inválido ou falta de consentimento continuam recusados.
 
 Os quatro JSON originais (`usuarios.json`, `pets.json`, `solicitacoesadocao.json` e `depoimentos.json`) continuam fora do Git. O `usuarios.json` nunca deve ser commitado: ele tem nomes, e-mails e hashes.
 
@@ -88,8 +88,8 @@ O ASP.NET Core lê a configuração com `__` no lugar de `:`.
 | `Jwt__Issuer` | `Jwt:Issuer` | Não. Padrão `PetsAPI` |
 | `Jwt__Audience` | `Jwt:Audience` | Não. Padrão `ThunderPets` |
 | `Jwt__ExpiracaoMinutos` | `Jwt:ExpiracaoMinutos` | Não. Padrão `60` |
-| `Mediador__EmailAutorizado` | `Mediador:EmailAutorizado` | Sim, em produção, para cadastrar mediador |
-| `Mediador__CodigoConvite` | `Mediador:CodigoConvite` | Sim, em produção. Não use `THUNDERPETS-2026` |
+| `Mediador__EmailAutorizado` | `Mediador:EmailAutorizado` | Não. O cadastro de mediador não depende de um único e-mail |
+| `Mediador__CodigoConvite` | `Mediador:CodigoConvite` | Sim, no computador e em produção. Fica só no user-secrets ou no painel |
 | `Apis__DogApiKey` | `Apis:DogApiKey` | Sim, para a Dog API |
 | `Apis__CatApiKey` | `Apis:CatApiKey` | Sim, para a Cat API |
 | `Cors__Origins` | `Cors:Origins` | Sim. Origem do site Angular, sem barra no final. Várias origens separadas por vírgula |

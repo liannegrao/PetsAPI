@@ -1,7 +1,6 @@
 ﻿
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -16,23 +15,18 @@ namespace PetsAPI.Services
 {
     public class AuthService : IAuthService
     {
-        public const string CodigoConviteDemonstracao = "THUNDERPETS-2026";
-
         private readonly IUsuarioRepository _repository;
         private readonly IPasswordHasher<Usuario> _hasher;
         private readonly IConfiguration _configuration;
-        private readonly IHostEnvironment _ambiente;
 
         public AuthService(
             IUsuarioRepository repository,
             IPasswordHasher<Usuario> hasher,
-            IConfiguration configuration,
-            IHostEnvironment ambiente)
+            IConfiguration configuration)
         {
             _repository = repository;
             _hasher = hasher;
             _configuration = configuration;
-            _ambiente = ambiente;
         }
 
         // =====================================
@@ -75,8 +69,7 @@ namespace PetsAPI.Services
             }
 
             if (perfil == "mediador" &&
-                !ValidarConviteMediador(
-                    email, dto.CodigoConvite))
+                !ValidarConviteMediador(dto.CodigoConvite))
             {
                 return new LoginRespostaDTO
                 {
@@ -180,40 +173,17 @@ namespace PetsAPI.Services
         // AUTORIZAÇÃO DO MEDIADOR
         // =====================================
 
-        private bool ValidarConviteMediador(
-            string email, string? codigo)
+        private bool ValidarConviteMediador(string? codigo)
         {
             if (string.IsNullOrWhiteSpace(codigo))
             {
                 return false;
             }
 
-            if (_ambiente.IsDevelopment())
-            {
-                return CodigoConfere(codigo, CodigoConviteDemonstracao);
-            }
-
-            if (CodigoConfere(codigo, CodigoConviteDemonstracao))
-            {
-                return false;
-            }
-
-            var emailAutorizado =
-                _configuration["Mediador:EmailAutorizado"];
-
             var codigoAutorizado =
                 _configuration["Mediador:CodigoConvite"];
 
-            if (string.IsNullOrWhiteSpace(emailAutorizado) ||
-                string.IsNullOrWhiteSpace(codigoAutorizado))
-            {
-                return false;
-            }
-
-            if (!string.Equals(
-                email,
-                emailAutorizado.Trim(),
-                StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(codigoAutorizado))
             {
                 return false;
             }

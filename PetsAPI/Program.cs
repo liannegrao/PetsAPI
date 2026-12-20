@@ -1,6 +1,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Identity;
@@ -345,6 +346,34 @@ app.UseStaticFiles();
 app.UseCors("Angular");
 
 // =====================================
+// ERROS 500 COM A POLÍTICA CORS ATUAL
+// =====================================
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler(erroApp =>
+    {
+        erroApp.Run(async context =>
+        {
+            await AplicarCorsDaPoliticaAtual(context);
+
+            if (!context.Response.HasStarted)
+            {
+                context.Response.StatusCode =
+                    StatusCodes.Status500InternalServerError;
+            }
+
+            await context.Response.WriteAsJsonAsync(new
+            {
+                success = false,
+                mensagem =
+                    "Não foi possível concluir a operação."
+            });
+        });
+    });
+}
+
+// =====================================
 // TRATAMENTO DE CONFLITOS SIMULTÂNEOS
 // =====================================
 
@@ -420,6 +449,26 @@ static List<string> LerOrigensCors(IConfiguration configuration)
         .Select(origem => origem.Trim())
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .ToList();
+}
+
+static async Task AplicarCorsDaPoliticaAtual(HttpContext context)
+{
+    var politica = await context.RequestServices
+        .GetRequiredService<ICorsPolicyProvider>()
+        .GetPolicyAsync(context, "Angular");
+
+    if (politica == null)
+    {
+        return;
+    }
+
+    var resultado = context.RequestServices
+        .GetRequiredService<ICorsService>()
+        .EvaluatePolicy(context, politica);
+
+    context.RequestServices
+        .GetRequiredService<ICorsService>()
+        .ApplyResult(resultado, context.Response);
 }
 
 static bool ImagensCloudinaryConfiguradas(
