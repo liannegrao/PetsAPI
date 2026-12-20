@@ -170,7 +170,20 @@ Imagens__Cloudinary__ApiKey=
 Imagens__Cloudinary__ApiSecret=
 ```
 
-Aí o `POST /api/Pets/upload` em Production guarda a imagem no Cloudinary e salva o `secure_url` em `foto_url`. Essa URL continua válida sem o disco do Render. O `GET /api/Pets/imagens/{nome}` permanece para os arquivos que ainda estão no disco. Fotos antigas cujo `foto_url` é `https://localhost:7032/...` só resolvem no computador local; no site público é preciso enviar a foto de novo depois que o Cloudinary estiver configurado. Não copie credencial antiga de Cloudinary para o repositório.
+Aí o `POST /api/Pets/upload` em Production guarda a imagem no Cloudinary e salva o `secure_url` em `foto_url`. Essa URL continua válida sem o disco do Render. O `GET /api/Pets/imagens/{nome}` permanece para os arquivos que ainda estão no disco. Não copie credencial antiga de Cloudinary para o repositório.
+
+Em Production a API reescreve `foto_url` local para o endereço público da própria API, por exemplo `https://petsapi-wt0w.onrender.com/api/Pets/imagens/...`. A resposta de Production não devolve `localhost`. O arquivo antigo ainda precisa existir no disco do Render, ou a foto precisa ser enviada de novo depois que o Cloudinary estiver configurado. O Plano B em Development continua devolvendo `https://localhost:7032/api/Pets/imagens/...`.
+
+## Histórico de migrations em produção
+
+O banco remoto `db88369` (MariaDB 10.11.19) recebeu o schema da migration publicada e a importação autorizada dos registros locais. `SeedDadosIniciais` não foi executado: os inserts dessa migration não rodaram. O histórico aplicado em produção ficou assim:
+
+| MigrationId | ProductVersion | O que ocorreu em produção |
+| --- | --- | --- |
+| `20261204164219_InitialCreate` | schema publicado | Tabelas `Usuarios`, `Pets`, `SolicitacoesAdocao`, `Depoimentos` e `__EFMigrationsHistory` |
+| `20261218174240_SeedDadosIniciais` | registrado só no histórico | Sem carga seed. Os registros vieram da importação autorizada de `pets_db` |
+
+Não rode `Update-Database`, `dotnet ef` nem `SeedDadosIniciais` em `db88369` nem em um `pets_db` que já tenha dados.
 
 ## Angular
 

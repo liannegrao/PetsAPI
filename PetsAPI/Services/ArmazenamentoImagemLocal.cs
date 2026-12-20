@@ -2,11 +2,30 @@ namespace PetsAPI.Services
 {
     public sealed class ArmazenamentoImagemLocal : IArmazenamentoImagem
     {
-        public static string Diretorio => Path.Combine(
-            Environment.GetFolderPath(
-                Environment.SpecialFolder.LocalApplicationData),
-            "ThunderPets",
-            "Imagens");
+        public static string Diretorio
+        {
+            get
+            {
+                var raiz = Environment.GetFolderPath(
+                    Environment.SpecialFolder.LocalApplicationData);
+
+                if (string.IsNullOrWhiteSpace(raiz))
+                {
+                    raiz = Environment.GetFolderPath(
+                        Environment.SpecialFolder.UserProfile);
+                }
+
+                if (string.IsNullOrWhiteSpace(raiz))
+                {
+                    raiz = Path.GetTempPath();
+                }
+
+                return Path.GetFullPath(Path.Combine(
+                    raiz,
+                    "ThunderPets",
+                    "Imagens"));
+            }
+        }
 
         public static string? CaminhoSeExistir(string nomeArquivo)
         {
@@ -18,7 +37,8 @@ namespace PetsAPI.Services
                 return null;
             }
 
-            var caminho = Path.Combine(Diretorio, nomeArquivo);
+            var caminho = Path.GetFullPath(
+                Path.Combine(Diretorio, nomeArquivo));
 
             return File.Exists(caminho) ? caminho : null;
         }
@@ -32,7 +52,8 @@ namespace PetsAPI.Services
         {
             Directory.CreateDirectory(Diretorio);
 
-            var caminho = Path.Combine(Diretorio, nomeArquivo);
+            var caminho = Path.GetFullPath(
+                Path.Combine(Diretorio, nomeArquivo));
 
             await File.WriteAllBytesAsync(
                 caminho, conteudo, cancellationToken);

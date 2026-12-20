@@ -97,7 +97,10 @@ namespace PetsAPI.Controllers
 
                 return Ok(catalogo);
             }
-            catch (HttpRequestException)
+            catch (Exception ex) when (
+                ex is HttpRequestException ||
+                ex is TaskCanceledException ||
+                ex is TimeoutException)
             {
                 return Ok(await CatalogoDoBancoAsync());
             }
@@ -128,7 +131,7 @@ namespace PetsAPI.Controllers
                     CodigoCatalogo = codigo,
                     Tipo = tipo,
                     Raca = Texto(pet.Raca),
-                    Imagem = pet.FotoUrl ?? "",
+                    Imagem = FotoUrlPublica.Resolver(pet.FotoUrl) ?? "",
                     Origem = Texto(pet.Localizacao),
                     Temperamento = Texto(pet.Personalidade),
                     ExpectativaVida = "Não informado",
@@ -158,6 +161,31 @@ namespace PetsAPI.Controllers
             }
 
             return "local-" + pet.Id;
+        }
+
+        private async Task<List<AnimalDTO>> AnimaisLocaisAsync(
+            string especie,
+            int quantidade)
+        {
+            var pets = await _pets.ObterPorEspecieAsync(especie);
+            var tipo = especie.Equals("gato", StringComparison.OrdinalIgnoreCase)
+                ? "Gato"
+                : "Cachorro";
+
+            return pets
+                .Take(Math.Clamp(quantidade, 1, 25))
+                .Select(pet => new AnimalDTO
+                {
+                    IdExterno = IdExternoLocal(pet),
+                    Tipo = tipo,
+                    Raca = Texto(pet.Raca),
+                    Imagem = FotoUrlPublica.Resolver(pet.FotoUrl) ?? "",
+                    Origem = Texto(pet.Localizacao),
+                    Temperamento = Texto(pet.Personalidade),
+                    ExpectativaVida = "Não informado",
+                    Peso = "Não informado"
+                })
+                .ToList();
         }
 
         private async Task<List<string>> RacasDoBancoAsync(string especie)
@@ -209,12 +237,12 @@ namespace PetsAPI.Controllers
 
                 return Ok(cachorros);
             }
-            catch (HttpRequestException)
+            catch (Exception ex) when (
+                ex is HttpRequestException ||
+                ex is TaskCanceledException ||
+                ex is TimeoutException)
             {
-                return StatusCode(502, new
-                {
-                    mensagem = "Falha ao buscar cachorros."
-                });
+                return Ok(await AnimaisLocaisAsync("cachorro", quantidade));
             }
         }
 
@@ -233,12 +261,12 @@ namespace PetsAPI.Controllers
 
                 return Ok(gatos);
             }
-            catch (HttpRequestException)
+            catch (Exception ex) when (
+                ex is HttpRequestException ||
+                ex is TaskCanceledException ||
+                ex is TimeoutException)
             {
-                return StatusCode(502, new
-                {
-                    mensagem = "Falha ao buscar gatos."
-                });
+                return Ok(await AnimaisLocaisAsync("gato", quantidade));
             }
         }
 
@@ -271,7 +299,10 @@ namespace PetsAPI.Controllers
 
                 return Ok(racas);
             }
-            catch (HttpRequestException)
+            catch (Exception ex) when (
+                ex is HttpRequestException ||
+                ex is TaskCanceledException ||
+                ex is TimeoutException)
             {
                 return Ok(await RacasDoBancoAsync(normalizada));
             }

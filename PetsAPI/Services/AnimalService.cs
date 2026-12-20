@@ -111,12 +111,13 @@ namespace PetsAPI.Services
 
                     return CopiarAnimais(itens);
                 }
-                catch (HttpRequestException)
-                    when (TemCacheDaQuantidade(quantidade))
+                catch (Exception ex) when (
+                    EhFalhaApiExterna(ex) &&
+                    TemCacheDaQuantidade(quantidade))
                 {
                     return CopiarAnimais(_catalogoEmCache!.Itens);
                 }
-                catch (HttpRequestException)
+                catch (Exception ex) when (EhFalhaApiExterna(ex))
                 {
                     RegistrarFalhaCatalogo();
                     return new List<AnimalDTO>();
@@ -235,7 +236,7 @@ namespace PetsAPI.Services
             {
                 nomes = await BuscarNomesDeRacasAsync(tipo);
             }
-            catch (HttpRequestException)
+            catch (Exception ex) when (EhFalhaApiExterna(ex))
             {
                 GuardarRacasEmCache(tipo, new List<string>());
                 return new List<string>();
@@ -428,24 +429,28 @@ namespace PetsAPI.Services
 
                 return animais;
             }
-            catch (HttpRequestException ex)
+            catch (Exception ex) when (EhFalhaApiExterna(ex))
             {
                 Console.WriteLine(
                     $"Erro na API de {tipo}: {ex.Message}");
 
-                Console.WriteLine(
-                    $"Status HTTP: {ex.StatusCode}");
-
-                Console.WriteLine(
-                    $"Erro interno: {ex.InnerException?.Message}");
-
-                throw;
+                throw new HttpRequestException(
+                    $"Falha ao consultar a API de {tipo}.",
+                    ex);
             }
         }
 
         // =====================================
         // RESPOSTA DAS APIS EXTERNAS
         // =====================================
+
+        private static bool EhFalhaApiExterna(Exception ex)
+        {
+            return ex is HttpRequestException ||
+                   ex is TaskCanceledException ||
+                   ex is TimeoutException ||
+                   ex is System.Text.Json.JsonException;
+        }
 
         public class AnimalResponse
         {

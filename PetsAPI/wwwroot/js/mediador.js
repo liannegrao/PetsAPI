@@ -47,7 +47,7 @@ function iniciarMediador(mediador) {
                     usuario.ativo === true
                         ? "Ativo"
                         : usuario.ativo === false
-                            ? "Desativado" : "Situacao nao informada"
+                            ? "Desativado" : "Situação não informada"
                 ]);
 
                 if (
@@ -71,7 +71,7 @@ function iniciarMediador(mediador) {
                             method: "DELETE"
                         });
 
-                        TP.mensagem("Usuario desativado.");
+                        TP.mensagem("Usuário desativado.");
 
                         await carregarUsuarios();
                     }, "btn-vermelho"));
@@ -233,7 +233,7 @@ function iniciarMediador(mediador) {
                         }
                     );
 
-                    TP.mensagem("Solicitacao avaliada.");
+                    TP.mensagem("Solicitação avaliada.");
 
                     await Promise.all([
                         carregarSolicitacoes(),

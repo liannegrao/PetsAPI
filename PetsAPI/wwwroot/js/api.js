@@ -56,13 +56,13 @@ const TP = (() => {
 
     function salvarSessao(resposta, lembrar) {
         if (!resposta?.token || !resposta?.usuario) {
-            throw new Error("A API nao retornou uma sessao valida.");
+            throw new Error("A API não retornou uma sessão válida.");
         }
 
         const usuario = normalizarUsuario(resposta.usuario);
 
         if (!paineis[usuario.role]) {
-            throw new Error("Perfil nao reconhecido.");
+            throw new Error("Perfil não reconhecido.");
         }
 
         let expiraEm;
@@ -77,7 +77,7 @@ const TP = (() => {
         }
 
         if (!Number.isFinite(expiraEm) || expiraEm <= Date.now()) {
-            throw new Error("Token invalido ou expirado.");
+            throw new Error("Token inválido ou expirado.");
         }
 
         limparSessao();
@@ -134,7 +134,7 @@ const TP = (() => {
         if (auth) {
             if (!atual) {
                 sair();
-                throw new Error("Faca login novamente.");
+                throw new Error("Faça login novamente.");
             }
 
             headers.Authorization = "Bearer " + atual.token;
@@ -220,7 +220,7 @@ const TP = (() => {
 
     function pedirTexto(opcoes) {
         if (typeof TPUI === "undefined") {
-            throw new Error("A janela de preenchimento nao esta disponivel.");
+            throw new Error("A janela de preenchimento não está disponível.");
         }
 
         return TPUI.pedirTexto(opcoes);
@@ -228,7 +228,7 @@ const TP = (() => {
 
     function confirmar(opcoes) {
         if (typeof TPUI === "undefined") {
-            throw new Error("A janela de confirmacao nao esta disponivel.");
+            throw new Error("A janela de confirmação não está disponível.");
         }
 
         return TPUI.confirmar(opcoes);
@@ -236,7 +236,7 @@ const TP = (() => {
 
     function confirmarIrreversivel(opcoes) {
         if (typeof TPUI === "undefined") {
-            throw new Error("A janela de confirmacao nao esta disponivel.");
+            throw new Error("A janela de confirmação não está disponível.");
         }
 
         return TPUI.confirmarIrreversivel(opcoes);
@@ -394,7 +394,7 @@ const TP = (() => {
         const situacoes = {
             "Ativo": ["sucesso", "Ativo"],
             "Desativado": ["neutro", "Desativado"],
-            "Situacao nao informada": ["alerta", "Situação não informada"]
+            "Situação não informada": ["alerta", "Situação não informada"]
         };
 
         if (situacoes[texto]) {

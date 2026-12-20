@@ -320,7 +320,7 @@ namespace PetsAPI.Services
                 PetId = s.PetId,
                 NomePet = s.Pet.Nome,
                 RacaPet = s.Pet.Raca,
-                FotoPet = s.Pet.FotoUrl,
+                FotoPet = FotoUrlPublica.Resolver(s.Pet.FotoUrl),
 
                 AdotanteId = s.AdotanteId,
                 NomeAdotante = s.Adotante?.Nome,

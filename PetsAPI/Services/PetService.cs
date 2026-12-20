@@ -685,7 +685,7 @@ namespace PetsAPI.Services
                 Castrado = pet.Castrado,
                 NecessidadesEspeciais =
                     pet.NecessidadesEspeciais,
-                FotoUrl = pet.FotoUrl,
+                FotoUrl = FotoUrlPublica.Resolver(pet.FotoUrl),
                 Localizacao = pet.Localizacao,
                 Status = pet.Status,
                 Adotado = pet.Adotado,

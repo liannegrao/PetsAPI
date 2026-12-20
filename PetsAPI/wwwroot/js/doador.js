@@ -620,7 +620,7 @@ function iniciarDoador() {
 
                         if (editando?.id === pet.id) limpar();
 
-                        TP.mensagem("Animal excluido.");
+                        TP.mensagem("Animal excluído.");
                         await carregarPets();
                     }, "btn-vermelho")
                 );
@@ -724,7 +724,7 @@ function iniciarDoador() {
 
         limpar();
 
-        TP.mensagem("Animal salvo. Aguarde a avaliacao do mediador.");
+        TP.mensagem("Animal salvo. Aguarde a avaliação do mediador.");
 
         await carregarPets();
     });

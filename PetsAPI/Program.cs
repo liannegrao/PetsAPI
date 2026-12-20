@@ -65,6 +65,12 @@ if (string.IsNullOrWhiteSpace(conexao))
         "Defina ConnectionStrings__ConexaoBanco.");
 }
 
+if (conexao.IndexOf("CharSet=", StringComparison.OrdinalIgnoreCase) < 0 &&
+    conexao.IndexOf("Character Set=", StringComparison.OrdinalIgnoreCase) < 0)
+{
+    conexao += ";CharSet=utf8mb4";
+}
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(
         conexao,
@@ -229,7 +235,12 @@ builder.Services.AddAuthorization();
 // APIS EXTERNAS
 // =====================================
 
-builder.Services.AddHttpClient<AnimalService>();
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddHttpClient<AnimalService>(cliente =>
+{
+    cliente.Timeout = TimeSpan.FromSeconds(8);
+});
 
 builder.Services.AddHttpClient("imagens-externas", cliente =>
 {
@@ -297,6 +308,9 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+FotoUrlPublica.Accessor = app.Services.GetRequiredService<IHttpContextAccessor>();
+FotoUrlPublica.Ambiente = app.Environment;
 
 // =====================================
 // SWAGGER

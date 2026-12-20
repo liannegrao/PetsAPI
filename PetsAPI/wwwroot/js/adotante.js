@@ -45,7 +45,7 @@ function iniciarAdotante() {
             "solicitacoes",
             "/Adocao/minhas",
             item => TP.card(
-                item.nomePet || item.pet?.nome || "Solicitacao",
+                item.nomePet || item.pet?.nome || "Solicitação",
                 [
                     "Status: " + item.status,
                     item.motivacao,
@@ -154,6 +154,6 @@ function iniciarAdotante() {
 
         form.reset();
 
-        TP.mensagem("Depoimento enviado para avaliacao.");
+        TP.mensagem("Depoimento enviado para avaliação.");
     });
 }

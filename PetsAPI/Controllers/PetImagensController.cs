@@ -189,7 +189,7 @@ namespace PetsAPI.Controllers
             Response.Headers["X-Content-Type-Options"] =
                 "nosniff";
 
-            return PhysicalFile(caminho, contentType);
+            return PhysicalFile(Path.GetFullPath(caminho), contentType);
         }
 
         private string? CaminhoPadrao()
