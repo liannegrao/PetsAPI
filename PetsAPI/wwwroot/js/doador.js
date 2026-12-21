@@ -187,6 +187,19 @@ function iniciarDoador() {
             .replace(/\p{M}/gu, "");
     }
 
+    function ehSrd(nome) {
+        const chave = normalizar(nome);
+        return chave === normalizar(RACA_SRD) ||
+            chave === "srd" ||
+            chave === "sem raca definida" ||
+            chave === "sem raca definida (srd)";
+    }
+
+    function racaEquivalente(a, b) {
+        if (ehSrd(a) && ehSrd(b)) return true;
+        return normalizar(a) === normalizar(b);
+    }
+
     function montarLista(nomes) {
         const vistos = new Set();
         const racas = [];
@@ -386,17 +399,24 @@ function iniciarDoador() {
             return;
         }
 
+        if (ehSrd(nome)) {
+            confirmarRaca(RACA_SRD);
+            campoRaca.value = nome;
+            return;
+        }
+
         const exato = opcoes.find(item =>
             item !== RACA_OUTRA && normalizar(item) === normalizar(nome)
         );
 
         if (exato) {
             confirmarRaca(exato);
+            campoRaca.value = nome;
             return;
         }
 
-        nomeOutraRaca.value = nome;
-        confirmarRaca(RACA_OUTRA);
+        opcoes = montarLista([...opcoes, nome]);
+        confirmarRaca(nome);
         campoRaca.value = nome;
     }
 
@@ -672,12 +692,17 @@ function iniciarDoador() {
             throw new Error(MSG_FOTO_OBRIGATORIA);
         }
 
-        const raca = resolverRaca();
+        let raca = resolverRaca();
 
         if (normalizar(buscaRaca.value) === normalizar(RACA_OUTRA)) {
             if (!raca) throw new Error("Informe o nome da raça.");
         } else if (!raca) {
             throw new Error("Selecione a raça.");
+        }
+
+        const racaOriginal = String(editando?.raca || "").trim();
+        if (racaOriginal && racaEquivalente(raca, racaOriginal)) {
+            raca = racaOriginal;
         }
 
         if (!dados.get("especie")) {

@@ -201,6 +201,23 @@ namespace PetsAPI.Controllers
                 .ToList();
         }
 
+        private async Task<List<string>> RacasDeContingenciaAsync(string especie)
+        {
+            var nomes = new HashSet<string>(
+                _service.RacasDeContingencia(especie),
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var raca in await RacasDoBancoAsync(especie))
+            {
+                nomes.Add(raca);
+            }
+
+            return nomes
+                .OrderBy(raca => raca, StringComparer.Create(
+                    new System.Globalization.CultureInfo("pt-BR"), true))
+                .ToList();
+        }
+
         private static string Texto(string? valor)
         {
             return string.IsNullOrWhiteSpace(valor)
@@ -294,7 +311,7 @@ namespace PetsAPI.Controllers
 
                 if (racas.Count == 0)
                 {
-                    racas = await RacasDoBancoAsync(normalizada);
+                    racas = await RacasDeContingenciaAsync(normalizada);
                 }
 
                 return Ok(racas);
@@ -304,7 +321,7 @@ namespace PetsAPI.Controllers
                 ex is TaskCanceledException ||
                 ex is TimeoutException)
             {
-                return Ok(await RacasDoBancoAsync(normalizada));
+                return Ok(await RacasDeContingenciaAsync(normalizada));
             }
         }
     }

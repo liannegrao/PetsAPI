@@ -238,19 +238,74 @@ namespace PetsAPI.Services
             }
             catch (Exception ex) when (EhFalhaApiExterna(ex))
             {
-                GuardarRacasEmCache(tipo, new List<string>());
-                return new List<string>();
+                return RacasDeContingencia(especie);
             }
 
             if (nomes.Count == 0)
             {
-                GuardarRacasEmCache(tipo, nomes);
-                return nomes;
+                return RacasDeContingencia(especie);
             }
 
             GuardarRacasEmCache(tipo, nomes);
             return nomes.ToList();
         }
+
+        public List<string> RacasDeContingencia(string especie)
+        {
+            var gato = string.Equals(
+                especie, "gato", StringComparison.OrdinalIgnoreCase);
+            var origem = gato ? ContingenciaGatos : ContingenciaCachorros;
+            var comparador = StringComparer.Create(
+                new CultureInfo("pt-BR"), true);
+
+            return origem
+                .OrderBy(nome => nome, comparador)
+                .ToList();
+        }
+
+        private static readonly string[] ContingenciaCachorros =
+        [
+            "Australian Shepherd",
+            "Beagle",
+            "Border Collie",
+            "Boxer",
+            "Bulldog",
+            "Chihuahua",
+            "Cocker Spaniel",
+            "Dachshund",
+            "Doberman Pinscher",
+            "French Bulldog",
+            "German Shepherd",
+            "Golden Retriever",
+            "Labrador Retriever",
+            "Maltese",
+            "Poodle",
+            "Pug",
+            "Rottweiler",
+            "Shih Tzu",
+            "Siberian Husky",
+            "Yorkshire Terrier"
+        ];
+
+        private static readonly string[] ContingenciaGatos =
+        [
+            "Abyssinian",
+            "American Shorthair",
+            "Bengal",
+            "Birman",
+            "British Shorthair",
+            "Exotic Shorthair",
+            "Maine Coon",
+            "Norwegian Forest Cat",
+            "Oriental Shorthair",
+            "Persian",
+            "Ragdoll",
+            "Russian Blue",
+            "Savannah",
+            "Scottish Fold",
+            "Siamese",
+            "Sphynx"
+        ];
 
         private async Task<List<string>> BuscarNomesDeRacasAsync(string tipo)
         {
