@@ -172,6 +172,7 @@ O detalhamento funcional também está em [docs/DOCUMENTACAO_FUNCIONAL.md](docs/
 - `mysql.exe` no PATH ou na pasta padrão do MySQL
 - Git, se o download for por clone
 - Conta própria e gratuita na [TheDogAPI](https://www.thedogapi.com/) e na [TheCatAPI](https://www.thecatapi.com/)
+- A ferramenta local `dotnet-ef` 9.0.0, restaurada com `dotnet tool restore`. Não é necessário alterar o `dotnet-ef` global da máquina.
 
 Não use o banco, o User Secrets, o `usuarios.json` nem as chaves de outra pessoa.
 
@@ -202,28 +203,43 @@ O banco é somente MySQL, sempre `pets_db`, em `127.0.0.1`. Não crie outro banc
 
 ### Computador novo, banco vazio
 
-1. Confirme que o MySQL está em execução na porta da máquina.
-2. Prepare a carga de demonstração. O `preparar.ps1` escolhe `3309` se essa porta responder e, senão, `3306`. Também aceita `-Porta 3306` ou `-Porta 3309`. Ele pede a senha de administrador do MySQL. Se o banco estiver vazio, cria `pets_db`, o usuário local de demonstração e aplica `InitialCreate` com `SeedDadosIniciais`.
+1. Confirme que o MySQL está em execução na porta da máquina: `3306` no computador pessoal ou `3309` no SENAI CIMATEC.
+2. Encerre a PetsAPI e o F5 do Visual Studio. O `preparar.ps1` não compila enquanto a API estiver em execução.
+3. Na raiz do repositório, restaure a ferramenta local:
+
+```powershell
+dotnet tool restore
+```
+
+4. Prepare a carga de demonstração. Informe sempre a porta da máquina. O script pede a senha de administrador do MySQL. Se o banco estiver vazio, cria `pets_db`, o usuário local de demonstração e aplica `InitialCreate` com `SeedDadosIniciais`, usando o `dotnet-ef` 9.0.0 do repositório.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1 -Porta 3306
 powershell -ExecutionPolicy Bypass -File .\DadosPetAPI\preparar.ps1 -Porta 3309
 ```
 
-3. Configure esta máquina com o usuário MySQL de demonstração criado pelo script. A senha desse usuário de banco é a senha de demonstração definida no próprio `preparar.ps1`.
+5. Depois da preparação, rode `.\configurar.ps1` com a mesma porta. Use o usuário MySQL de demonstração criado pelo `preparar.ps1`. A senha desse usuário de banco é a senha de demonstração definida no próprio script.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\configurar.ps1 -Porta 3306
+powershell -ExecutionPolicy Bypass -File .\configurar.ps1 -Porta 3309
+```
+
+A instalação completa foi testada em um banco isolado e vazio na porta `3306`. A instalação completa na porta `3309` ainda não foi testada.
 
 ### Computador que já possui o projeto
 
 1. Atualize o código.
 2. Rode `.\configurar.ps1` só se precisar gravar de novo a porta, a senha ou as chaves.
-3. Se `pets_db` já tiver registros, não rode `preparar.ps1`, migration, `dotnet ef` nem seed.
+3. Se `pets_db` já tiver registros ou migrations, não rode `preparar.ps1`, migration, `dotnet ef` nem seed.
 
 ### Banco vazio e banco com registros
 
 | Situação | O que ocorre |
 | --- | --- |
 | Banco vazio | A carga inicial cria 7 usuários, 15 animais, 5 solicitações e nenhum depoimento |
-| Banco com registros | Nada é apagado. Usuários, senhas e animais permanecem |
+| Banco com registros ou migrations | Nada é apagado. Usuários, senhas e animais permanecem |
+| Estado incerto do banco | O script interrompe o procedimento sem alterar dados |
 
 A importação dos JSON privados e dos usuários originais **não** é obrigatória. Esses arquivos ficam fora do GitHub.
 
@@ -231,7 +247,7 @@ A importação dos JSON privados e dos usuários originais **não** é obrigató
 
 Cada máquina guarda a própria porta, o próprio usuário, a própria senha e as próprias chaves no User Secrets do projeto (`UserSecretsId` no `PetsAPI.csproj`). Esses valores ficam fora do Git.
 
-O `.\configurar.ps1` pergunta a porta, o servidor, o banco `pets_db`, o usuário e a senha do MySQL, e as chaves da Dog API e da Cat API. A senha e as chaves não aparecem na tela. O script não cria banco, não aplica migration e não apaga dados.
+O `.\configurar.ps1` pergunta a porta, o servidor, o banco `pets_db`, o usuário e a senha do MySQL, e as chaves da Dog API e da Cat API. A senha e as chaves não aparecem na tela. O script não cria banco, não aplica migration e não apaga dados. Em um computador novo, execute o `configurar.ps1` depois do `preparar.ps1`.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\configurar.ps1
@@ -468,12 +484,14 @@ A API não cria nem apaga tabelas ao iniciar. Não rode migration nem seed no ba
 | Problema | O que conferir |
 | --- | --- |
 | A API não sobe e pede connection string | Rode `.\configurar.ps1`. O User Secrets precisa ter `ConnectionStrings:ConexaoBanco`. |
-| `pets_db` não existe | Em banco vazio, rode `.\DadosPetAPI\preparar.ps1` com a porta certa. O `configurar.ps1` não cria banco. |
+| `pets_db` não existe | Em banco vazio, rode `dotnet tool restore` e depois `.\DadosPetAPI\preparar.ps1` com a porta certa. O `configurar.ps1` não cria banco. |
 | A porta `3306` ou `3309` não responde | Confirme se o MySQL está em execução e se a porta da máquina é a mesma informada no script. |
+| `preparar.ps1` pede para encerrar a API | Pare o F5 e a PetsAPI. A compilação falha se `PetsAPI.dll` estiver em uso. |
 | `configurar.ps1` recusa as chaves | Informe as chaves desta pessoa na TheDogAPI e na TheCatAPI. |
 | Login recusado nas contas `@exemplo.local` | Use `mediador3`, `adotante5` ou `doador6`. As outras contas da carga inicial estão desativadas. |
 | Swagger não abre | O Swagger só existe em Development. Use o perfil `https` e `https://localhost:7032/swagger`. |
 | Certificado HTTPS local | Aceite o certificado de desenvolvimento do .NET se o navegador bloquear `https://localhost:7032`. |
 | Primeira chamada no Render demora | O plano free dorme sem uso. Espere a API acordar e tente de novo. |
-| `preparar.ps1` não altera nada | O banco já tem registros. Não apague `pets_db` para forçar a carga. |
+| `preparar.ps1` não altera nada | O banco já tem registros ou migrations. Não apague `pets_db` para forçar a carga. |
+| `dotnet-ef` global é 11.0.1 | Não reinstale a ferramenta global. Rode `dotnet tool restore` e use o `dotnet-ef` 9.0.0 do repositório. |
 | Cadastro de mediador recusado | Grave `Mediador:CodigoConvite` no User Secrets desta máquina e informe o mesmo código no cadastro. |

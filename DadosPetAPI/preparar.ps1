@@ -1,7 +1,8 @@
 # Prepara o MySQL local nas portas 3306 ou 3309.
-# Se pets_db ja tiver registros, nada e apagado e nenhuma senha e trocada.
+# Se pets_db ja tiver registros, migrations ou estado incerto, nada e alterado.
 # Um banco vazio recebe as migrations e o HasData.
 # Os JSON originais sao opcionais, via -PastaDados, e nao entram no GitHub.
+# Usa o dotnet-ef local do repositorio. Nao instala nem altera a ferramenta global.
 
 param(
     [string]$PastaDados = "",
@@ -21,6 +22,31 @@ function Porta-Aberta([int]$Numero) {
     }
     catch { return $false }
     finally { $cliente.Dispose() }
+}
+
+function Test-PetsApiEmExecucao {
+    $processos = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+        $_.Name -match '^(PetsAPI|dotnet)\.exe$' -and
+        $_.CommandLine -and
+        $_.CommandLine -match 'PetsAPI(\.dll)?'
+    })
+    if ($processos.Count -gt 0) { return $true }
+
+    foreach ($portaApi in @(7032, 5007)) {
+        $escuta = Get-NetTCPConnection -LocalPort $portaApi -State Listen -ErrorAction SilentlyContinue
+        if ($escuta) { return $true }
+    }
+
+    return $false
+}
+
+function Convert-ContagemMysql($Saida) {
+    $texto = (@($Saida) | ForEach-Object { "$_".Trim() } | Where-Object { $_ }) -join ""
+    $numero = 0
+    if (-not [int]::TryParse($texto, [ref]$numero)) {
+        throw "Nao foi possivel ler a contagem do MySQL. Nada foi alterado."
+    }
+    return $numero
 }
 
 if ($Porta -eq 0) {
@@ -236,27 +262,57 @@ if ($importarJson) {
 
 }
 
+if (Test-PetsApiEmExecucao) {
+    Write-Error "A PetsAPI esta em execucao e bloqueia a compilacao. Encerre a API e o F5 do Visual Studio e rode o script de novo. Nada foi alterado."
+    exit 1
+}
+
 $mysql = Find-Mysql
-$senhaAdminSegura = Read-Host "Senha do administrador do MySQL ($Administrador)" -AsSecureString
-$ponteiro = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($senhaAdminSegura)
-try { $senhaAdmin = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ponteiro) }
-finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ponteiro) }
+if (-not [string]::IsNullOrEmpty($env:PETSAPI_MYSQL_ADMIN)) {
+    $senhaAdmin = $env:PETSAPI_MYSQL_ADMIN
+}
+else {
+    $senhaAdminSegura = Read-Host "Senha do administrador do MySQL ($Administrador)" -AsSecureString
+    $ponteiro = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($senhaAdminSegura)
+    try { $senhaAdmin = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ponteiro) }
+    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ponteiro) }
+}
 
 $bancoJaTemRegistros = $false
 try {
-    $esquema = Invoke-Mysql -Exe $mysql -Usuario $Administrador -Senha $senhaAdmin -Comando "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = 'pets_db';"
-    if ("$esquema".Trim() -eq "1") {
-        $tabela = Invoke-Mysql -Exe $mysql -Usuario $Administrador -Senha $senhaAdmin -Comando "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'pets_db' AND table_name = 'Usuarios';"
-        if ("$tabela".Trim() -eq "1") {
-            $quantidade = Invoke-Mysql -Exe $mysql -Usuario $Administrador -Senha $senhaAdmin -Banco "pets_db" -Comando "SELECT COUNT(*) FROM Usuarios;"
-            if ([int]"$quantidade".Trim() -gt 0) {
+    $esquema = Convert-ContagemMysql (Invoke-Mysql -Exe $mysql -Usuario $Administrador -Senha $senhaAdmin -Comando "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = 'pets_db';")
+    if ($esquema -eq 1) {
+        $tabelas = @(Invoke-Mysql -Exe $mysql -Usuario $Administrador -Senha $senhaAdmin -Comando "SELECT table_name FROM information_schema.tables WHERE table_schema = 'pets_db' AND table_name IN ('Usuarios','Pets','SolicitacoesAdocao','Depoimentos','__EFMigrationsHistory');")
+        $tabelas = @($tabelas | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+
+        foreach ($tabela in @('Usuarios', 'Pets', 'SolicitacoesAdocao', 'Depoimentos')) {
+            if ($tabelas -contains $tabela) {
+                $quantidade = Convert-ContagemMysql (Invoke-Mysql -Exe $mysql -Usuario $Administrador -Senha $senhaAdmin -Banco "pets_db" -Comando "SELECT COUNT(*) FROM ``$tabela``;")
+                if ($quantidade -gt 0) {
+                    $bancoJaTemRegistros = $true
+                }
+            }
+        }
+
+        if ($tabelas -contains '__EFMigrationsHistory') {
+            $migrations = Convert-ContagemMysql (Invoke-Mysql -Exe $mysql -Usuario $Administrador -Senha $senhaAdmin -Banco "pets_db" -Comando "SELECT COUNT(*) FROM ``__EFMigrationsHistory``;")
+            if ($migrations -gt 0) {
                 $bancoJaTemRegistros = $true
             }
         }
+
+        if (-not $bancoJaTemRegistros -and $tabelas.Count -gt 0) {
+            Write-Error "O banco pets_db na porta $Porta existe, mas o estado nao esta vazio de forma segura. Nada foi alterado."
+            exit 1
+        }
+    }
+    elseif ($esquema -ne 0) {
+        Write-Error "Nao foi possivel confirmar se pets_db existe na porta $Porta. Nada foi alterado."
+        exit 1
     }
 
     if ($bancoJaTemRegistros) {
-        Write-Output "O banco pets_db na porta $Porta ja possui registros. Nenhum dado, usuario ou senha foi alterado."
+        Write-Output "O banco pets_db na porta $Porta ja possui registros ou migrations. Nenhum dado, usuario ou senha foi alterado."
         exit 0
     }
 
@@ -269,21 +325,30 @@ GRANT ALL PRIVILEGES ON pets_db.* TO 'app_pets'@'127.0.0.1';
 FLUSH PRIVILEGES;
 "@ | Out-Null
 }
+catch {
+    Write-Error "Nao foi possivel confirmar o estado de pets_db. Nada foi alterado. $($_.Exception.Message)"
+    exit 1
+}
 finally {
     $senhaAdmin = $null
 }
 
 if ($bancoJaTemRegistros) { exit 0 }
 
+$manifesto = Join-Path $raiz ".config\dotnet-tools.json"
+if (-not (Test-Path -LiteralPath $manifesto)) {
+    Write-Error "O manifesto local .config\dotnet-tools.json nao foi encontrado. Nada foi alterado nas tabelas."
+    exit 1
+}
+
 $env:ConnectionStrings__ConexaoBanco = "Server=$Servidor;Port=$Porta;Database=pets_db;User=app_pets;Password=$senhaApp;Connection Timeout=5"
 Push-Location $raiz
 try {
+    dotnet tool restore
+    if ($LASTEXITCODE -ne 0) { throw "Nao foi possivel restaurar o dotnet-ef local." }
+
     dotnet ef database update --project $projeto
-    if ($LASTEXITCODE -ne 0) {
-        dotnet tool install --global dotnet-ef --version 9.0.0 | Out-Null
-        dotnet ef database update --project $projeto
-        if ($LASTEXITCODE -ne 0) { throw "Nao foi possivel criar as tabelas." }
-    }
+    if ($LASTEXITCODE -ne 0) { throw "Nao foi possivel criar as tabelas." }
 }
 finally {
     Pop-Location
