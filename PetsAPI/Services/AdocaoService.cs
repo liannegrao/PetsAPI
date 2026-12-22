@@ -133,7 +133,8 @@ namespace PetsAPI.Services
 
             await _context.Entry(pet).ReloadAsync();
 
-            if (pet.Adotado || pet.Status != "disponivel")
+            if (!PetDisponibilidade.ParaAdocao(
+                    pet.Adotado, pet.Status))
             {
                 throw new InvalidOperationException(
                     "Animal indisponível para adoção.");
@@ -227,8 +228,9 @@ namespace PetsAPI.Services
 
             if (dto.Status == "aprovada")
             {
-                if (solicitacao.Pet.Adotado ||
-                    solicitacao.Pet.Status != "disponivel")
+                if (!PetDisponibilidade.ParaAdocao(
+                        solicitacao.Pet.Adotado,
+                        solicitacao.Pet.Status))
                 {
                     throw new InvalidOperationException(
                         "Este animal não está disponível.");

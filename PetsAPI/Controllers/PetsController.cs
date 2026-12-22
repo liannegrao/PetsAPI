@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PetsAPI.DTOs;
+using PetsAPI.Models;
 using PetsAPI.Services;
 using PetsAPI.Repositories;
 
@@ -114,9 +115,8 @@ namespace PetsAPI.Controllers
                     mensagem = "Animal não encontrado."
                 });
 
-            var disponivel =
-                !pet.Adotado &&
-                pet.Status == "disponivel";
+            var disponivel = PetDisponibilidade.ParaAdocao(
+                pet.Adotado, pet.Status);
 
             if (!disponivel &&
                 !User.IsInRole("mediador") &&

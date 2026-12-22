@@ -86,9 +86,9 @@ namespace PetsAPI.Controllers
 
                         item.PetId = pet.Id;
                         item.Adotado = adotado;
-                        item.Status = !adotado &&
-                                      pet.Status == "disponivel"
-                            ? "disponivel"
+                        item.Status = PetDisponibilidade.ParaAdocao(
+                            adotado, pet.Status)
+                            ? PetDisponibilidade.Disponivel
                             : "indisponivel";
                     }
 
@@ -230,9 +230,8 @@ namespace PetsAPI.Controllers
             var lista = pets.ToList();
 
             return lista.FirstOrDefault(p =>
-                    !p.Adotado &&
-                    p.Status != "adotado" &&
-                    p.Status == "disponivel")
+                    PetDisponibilidade.ParaAdocao(
+                        p.Adotado, p.Status))
                 ?? lista.FirstOrDefault(p =>
                     !p.Adotado &&
                     p.Status != "adotado")

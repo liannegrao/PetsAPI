@@ -50,8 +50,10 @@ namespace PetsAPI.Repositories
                 .Include(p => p.Doador)
                 .Where(p =>
                     !p.Adotado &&
-                    p.Status == "disponivel")
+                    (p.Status == PetDisponibilidade.Disponivel ||
+                     p.Status == PetDisponibilidade.Aprovado))
                 .OrderByDescending(p => p.DataCadastro)
+                .ThenByDescending(p => p.Id)
                 .ToListAsync();
         }
 
@@ -68,8 +70,10 @@ namespace PetsAPI.Repositories
                 .Where(p =>
                     p.Especie == especie &&
                     !p.Adotado &&
-                    p.Status == "disponivel")
+                    (p.Status == PetDisponibilidade.Disponivel ||
+                     p.Status == PetDisponibilidade.Aprovado))
                 .OrderByDescending(p => p.DataCadastro)
+                .ThenByDescending(p => p.Id)
                 .ToListAsync();
         }
 

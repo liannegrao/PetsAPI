@@ -25,6 +25,9 @@ namespace PetsAPI.DTOs
         [MaxLength(20)]
         public string Porte { get; set; } = string.Empty;
 
+        [MaxLength(20)]
+        public string? Genero { get; set; }
+
         [MaxLength(30)]
         public string Energia { get; set; } = string.Empty;
 

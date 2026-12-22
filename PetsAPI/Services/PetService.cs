@@ -1,5 +1,7 @@
 ﻿
 using System.Collections.Concurrent;
+using System.Globalization;
+using System.Text;
 using PetsAPI.DTOs;
 using PetsAPI.Models;
 using PetsAPI.Repositories;
@@ -281,9 +283,18 @@ namespace PetsAPI.Services
                     "Só um animal aprovado pode ser disponibilizado.");
             }
 
-            pet.Status = dto.Disponibilizar
-                ? "disponivel"
-                : dto.Status;
+            // Aprovar publica no catálogo. Disponibilizar=true
+            // continua válido; aprovado sem essa flag também
+            // fica disponível para adoção.
+            if (dto.Status == PetDisponibilidade.Aprovado)
+            {
+                pet.Status = PetDisponibilidade.Disponivel;
+                pet.DataCadastro = DateTime.UtcNow;
+            }
+            else
+            {
+                pet.Status = dto.Status;
+            }
 
             await _repository.AtualizarAsync(pet);
 
@@ -362,6 +373,7 @@ namespace PetsAPI.Services
             string Raca,
             int? IdadeMeses,
             string Porte,
+            string? Genero,
             string Energia,
             string Personalidade,
             string Descricao,
@@ -385,6 +397,7 @@ namespace PetsAPI.Services
                 pet.Raca,
                 pet.IdadeMeses,
                 pet.Porte,
+                pet.Genero,
                 pet.Energia,
                 pet.Personalidade,
                 pet.Descricao,
@@ -413,6 +426,7 @@ namespace PetsAPI.Services
             pet.Raca = antes.Raca;
             pet.IdadeMeses = antes.IdadeMeses;
             pet.Porte = antes.Porte;
+            pet.Genero = antes.Genero;
             pet.Energia = antes.Energia;
             pet.Personalidade = antes.Personalidade;
             pet.Descricao = antes.Descricao;
@@ -444,6 +458,7 @@ namespace PetsAPI.Services
                    antes.Raca == depois.Raca &&
                    antes.IdadeMeses == depois.IdadeMeses &&
                    antes.Porte == depois.Porte &&
+                   antes.Genero == depois.Genero &&
                    antes.Energia == depois.Energia &&
                    antes.Personalidade == depois.Personalidade &&
                    antes.Descricao == depois.Descricao &&
@@ -521,6 +536,30 @@ namespace PetsAPI.Services
             return url.Trim();
         }
 
+        private static string? NormalizarGenero(string? valor)
+        {
+            if (string.IsNullOrWhiteSpace(valor))
+            {
+                return null;
+            }
+
+            var chave = valor.Trim()
+                .ToLowerInvariant()
+                .Normalize(NormalizationForm.FormD);
+
+            var semAcento = string.Concat(chave.Where(c =>
+                CharUnicodeInfo.GetUnicodeCategory(c) !=
+                UnicodeCategory.NonSpacingMark));
+
+            return semAcento switch
+            {
+                "macho" or "m" or "masculino" => "macho",
+                "femea" or "f" or "feminino" => "femea",
+                _ => throw new InvalidOperationException(
+                    "Gênero inválido. Use macho, fêmea ou deixe em branco.")
+            };
+        }
+
         private static void PreencherDados(
             Pet pet, CadastroPetDTO dto)
         {
@@ -536,6 +575,7 @@ namespace PetsAPI.Services
             pet.Raca = dto.Raca;
             pet.IdadeMeses = dto.IdadeMeses;
             pet.Porte = dto.Porte;
+            pet.Genero = NormalizarGenero(dto.Genero);
             pet.Energia = dto.Energia;
             pet.Personalidade = dto.Personalidade;
             pet.Descricao = dto.Descricao;
@@ -667,6 +707,7 @@ namespace PetsAPI.Services
                 Raca = pet.Raca,
                 IdadeMeses = pet.IdadeMeses,
                 Porte = pet.Porte,
+                Genero = pet.Genero,
                 Energia = pet.Energia,
                 Personalidade = pet.Personalidade,
                 Descricao = pet.Descricao,

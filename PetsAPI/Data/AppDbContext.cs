@@ -40,6 +40,14 @@ namespace PetsAPI.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            // O MySQL de Production ainda não tem Pets.Genero.
+            // Ignore evita SELECT nessa coluna no Render.
+            if (!MapearColunaGenero())
+            {
+                modelBuilder.Entity<Pet>()
+                    .Ignore(p => p.Genero);
+            }
+
 
             // =====================================
             // PROTEÇÃO CONTRA CONFLITOS DE ADOÇÃO
@@ -127,6 +135,24 @@ namespace PetsAPI.Data
                 .OnDelete(DeleteBehavior.Restrict);
 
             DadosIniciais.Aplicar(modelBuilder);
+        }
+
+        internal static bool MapearColunaGenero()
+        {
+            if (bool.TryParse(
+                Environment.GetEnvironmentVariable(
+                    "PETS_MAPEAR_GENERO"),
+                out var definido))
+            {
+                return definido;
+            }
+
+            var ambiente = Environment.GetEnvironmentVariable(
+                "ASPNETCORE_ENVIRONMENT") ?? "";
+
+            return !ambiente.Equals(
+                "Production",
+                StringComparison.OrdinalIgnoreCase);
         }
     }
 }
